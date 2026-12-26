@@ -336,11 +336,12 @@
 
     const cleanHotline = String(s.hotline || s.zaloPhone || "0799457172").replace(/[^0-9+]/g, "");
     const zaloUrl = s.zaloLink || ("https://zalo.me/" + (s.zaloPhone || "0799457172"));
-    el.hotlineBtn.href = "tel:" + cleanHotline;
-    el.hotlineBtn.textContent = "Hotline " + (s.hotline || s.zaloPhone || "24/7");
-    el.zaloExpertBtn.href = zaloUrl;
-    el.vipZaloBtn.href = zaloUrl;
-    el.vipZaloBtn.textContent = "Zalo " + (s.zaloPhone || "0799457172");
+    el.hotlineBtn.textContent = "Hotline 24/7";
+    el.hotlineBtn.onclick = () => { window.location.href = "tel:" + cleanHotline; };
+    el.zaloExpertBtn.textContent = "Zalo";
+    el.zaloExpertBtn.onclick = () => { window.open(zaloUrl, "_blank", "noopener,noreferrer"); };
+    el.vipZaloBtn.textContent = "Zalo";
+    el.vipZaloBtn.onclick = () => { window.open(zaloUrl, "_blank", "noopener,noreferrer"); };
 
     if (state.tree) {
       renderDashboard();
@@ -1060,8 +1061,9 @@
       <div><span>Chủ TK:</span><strong>${escapeHtml(s.accountName || "")}</strong></div>
       <div><span>Nội dung:</span><strong>${escapeHtml(syntax)}</strong></div>
     `;
-    el.vipZaloBtn.href = s.zaloLink || ("https://zalo.me/" + (s.zaloPhone || "0799457172"));
-    el.vipZaloBtn.textContent = "Zalo " + (s.zaloPhone || "0799457172");
+    const zaloUrl = s.zaloLink || ("https://zalo.me/" + (s.zaloPhone || "0799457172"));
+    el.vipZaloBtn.textContent = "Zalo";
+    el.vipZaloBtn.onclick = () => { window.open(zaloUrl, "_blank", "noopener,noreferrer"); };
 
     el.autoPayBox.classList.toggle("hidden", !s.autoPayEnabled);
     el.autoPayStatusBox.classList.add("hidden");
@@ -1643,13 +1645,46 @@
 
   function initAntiCopy() {
     if (!CONFIG.ENABLE_ANTI_COPY) return;
-    el.viewerFrameWrap.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    const isEditable = (target) => target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+
+    // Khóa chuột phải toàn trang
+    document.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+    });
+
+    // Khóa chọn chữ, sao chép, cắt, kéo thả ngoài ô nhập liệu
+    ["copy", "cut", "selectstart", "dragstart"].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        if (!isEditable(e.target)) e.preventDefault();
+      });
+    });
+
+    // Khóa tổ hợp phím xem nguồn (Ctrl+U), tải/lưu trang (Ctrl+S), in (Ctrl+P), DevTools (F12, Ctrl+Shift+I/J/C/K)
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
-      if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && (k === "u" || k === "s")) || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j"].includes(k))) {
-        if (!el.viewerView.classList.contains("hidden")) e.preventDefault();
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (e.key === "F12") {
+        e.preventDefault();
+        return;
       }
-    });
+      if (mod && (k === "u" || k === "s" || k === "p")) {
+        e.preventDefault();
+        return;
+      }
+      if (mod && e.shiftKey && (k === "i" || k === "j" || k === "c" || k === "k")) {
+        e.preventDefault();
+        return;
+      }
+      if (e.metaKey && e.altKey && (k === "i" || k === "j" || k === "u" || k === "c")) {
+        e.preventDefault();
+        return;
+      }
+      if (mod && (k === "c" || k === "x" || k === "a") && !isEditable(e.target)) {
+        e.preventDefault();
+      }
+    }, true);
   }
 
   function initEvents() {
