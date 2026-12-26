@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-TECH HUB // Nền Tảng Tài Liệu &amp; Khóa Học Kỹ Thuật Điện</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP HEADER BAR (STICKY GLASS, 64px) ==================== -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobileRailBtn" class="icon-btn mobile-only" title="Mở menu điều hướng" aria-label="Mở menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <button id="homeBtn" class="brand" title="Về Dashboard E-TECH HUB">
+          <span class="brand-title">
+            <span id="brandNameText">E-TECH HUB</span>
+            <span class="brand-tag mono">PRO</span>
+          </span>
+          <span class="brand-subtitle mono" id="headerBreadcrumb">Dashboard / Tổng quan</span>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7.5"/><path d="M20.5 20.5l-4.2-4.2"/>
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Tìm kiếm giáo trình, PLC, AutoCAD, Revit, video..."
+            autocomplete="off"
+          />
+          <kbd class="kbd-hint mono" id="kbdHint">Ctrl+K</kbd>
+          <button id="clearSearchBtn" class="clear-search hidden" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm">&times;</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="header-stats-pill" title="Thống kê kho học liệu &amp; tiến độ">
+          <svg class="mini-ring" viewBox="0 0 24 24">
+            <circle class="mini-ring-bg" cx="12" cy="12" r="9" />
+            <circle class="mini-ring-fg" id="headerMiniRing" cx="12" cy="12" r="9" stroke-dasharray="56.55" stroke-dashoffset="56.55" />
+          </svg>
+          <span class="mono" id="headerStatsText">0 Tài liệu • 0 Chuyên mục</span>
+        </div>
+
+        <button id="themeToggleBtn" class="icon-btn" title="Chuyển giao diện Tối / Sáng" aria-label="Chuyển giao diện">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <div class="notif-wrap">
+          <button id="notifBtn" class="icon-btn" title="Thông báo &amp; Cảnh báo" aria-label="Thông báo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span id="notifBadge" class="notif-badge hidden">0</span>
+          </button>
+          <div id="notifPopover" class="notif-popover hidden">
+            <div class="notif-pop-header">
+              <strong>Thông báo hệ thống</strong>
+              <button id="clearNotifBtn" class="mini-link">Xóa</button>
+            </div>
+            <div id="notifList" class="notif-pop-list">
+              <div class="notif-empty">Chưa có thông báo mới.</div>
+            </div>
+          </div>
+        </div>
+
+        <button id="vipModalBtn" class="vip-pill" title="Nâng cấp &amp; Quyền lợi VIP">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span class="mono">★ VIP PRO</span>
+        </button>
+
+        <button id="headerAuthBtn" class="auth-header-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+          </svg>
+          <span id="headerAuthText">Đăng nhập</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 3-COLUMN SAAS WORKSPACE ==================== -->
+    <div class="saas-layout">
+      <div id="railOverlay" class="drawer-overlay hidden"></div>
+
+      <!-- COLUMN 1: MINI ICON RAIL (76px) -->
+      <aside id="iconRail" class="icon-rail" aria-label="Điều hướng chính">
+        <button id="railLogoBtn" class="rail-logo" title="E-TECH HUB">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </button>
+
+        <nav class="rail-nav">
+          <button class="rail-item active" data-rail="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+            </svg>
+            <span>Dashboard</span>
+          </button>
+
+          <button class="rail-item" data-rail="library">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>Library</span>
+          </button>
+
+          <button class="rail-item" data-rail="courses">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>Courses</span>
+          </button>
+
+          <button class="rail-item" data-rail="videos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2.5"/><polygon points="10 9 16 12 10 15 10 9"/>
+            </svg>
+            <span>Videos</span>
+          </button>
+
+          <button class="rail-item" data-rail="cad">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+            <span>CAD &amp; BIM</span>
+          </button>
+
+          <button class="rail-item" data-rail="bookmarks">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>Bookmarks</span>
+          </button>
+
+          <button class="rail-item" data-rail="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>Settings</span>
+          </button>
+        </nav>
+
+        <button id="railUserBtn" class="rail-user" title="Tài khoản học viên">
+          <span class="rail-avatar" id="railAvatar">KH</span>
+          <span class="rail-plan-tag mono" id="railPlanTag">GUEST</span>
+        </button>
+      </aside>
+
+      <!-- SLIDE-OVER EXPLORER DRAWER (MỞ KHI BẤM LIBRARY HOẶC TÌM KIẾM) -->
+      <div id="drawerOverlay" class="drawer-overlay hidden"></div>
+      <aside id="explorerDrawer" class="explorer-drawer" aria-label="Cây thư mục tài liệu">
+        <div class="drawer-header">
+          <div class="drawer-title-row">
+            <div>
+              <h2 class="mono">EXPLORER // LIBRARY</h2>
+              <span class="drawer-sub" id="drawerSubCount">Duyệt toàn bộ cây thư mục</span>
+            </div>
+            <div class="drawer-head-actions">
+              <button id="expandAllBtn" class="mini-btn" title="Mở rộng cấp 1">Mở cấp 1</button>
+              <button id="collapseAllBtn" class="mini-btn" title="Thu gọn tất cả">Thu gọn</button>
+              <button id="closeDrawerBtn" class="icon-btn-sm" title="Đóng thư viện">&times;</button>
+            </div>
+          </div>
+
+          <div class="filter-chips" id="filterChips">
+            <button class="chip active" data-filter="all">Tất cả</button>
+            <button class="chip" data-filter="pdf">PDF</button>
+            <button class="chip" data-filter="video">Video</button>
+            <button class="chip" data-filter="doc">Docs</button>
+            <button class="chip" data-filter="image">Ảnh</button>
+            <button class="chip" data-filter="other">CAD/Khác</button>
+          </div>
+        </div>
+
+        <div id="treeContainer" class="tree-container" role="tree" aria-label="Cây thư mục tài liệu">
+          <div class="skeleton-list">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMN 2: MAIN CENTER WORKSPACE -->
+      <main class="main-content" id="mainContent">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="dashboardView" class="dashboard-view">
+          <div class="center-stack">
+            <!-- 1. Compact Hero Banner -->
+            <div class="hero-card">
+              <div class="hero-grid-bg"></div>
+              <div class="hero-glow"></div>
+              <div class="hero-content">
+                <div class="hero-badge mono">
+                  <span class="status-led"></span>
+                  <span>⚡ E-TECH COURSEWARE // CẬP NHẬT 2026</span>
+                </div>
+                <h1 id="heroTitle">Kho Khóa Học &amp; Tài Liệu Kỹ Thuật Điện – Tự Động Hóa</h1>
+                <p id="heroDescText" class="hero-desc">
+                  Tổng hợp bài bản 20 chuyên đề thực chiến: PLC, Điện công nghiệp, AutoCAD, Revit M&amp;E, BIM nhà xưởng &amp; Video sửa chữa thực tế.
+                </p>
+
+                <div class="hero-bottom-row">
+                  <div class="hero-actions">
+                    <button id="exploreBtn" class="btn btn-primary">
+                      <span>Khám phá kho tài liệu</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                    </button>
+                    <button id="freeTrialBtn" class="btn btn-secondary">
+                      <span>Học thử miễn phí</span>
+                    </button>
+                  </div>
+                  <div class="hero-metrics" id="heroStats"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Continue Learning Card -->
+            <div id="continueLearningBox" class="continue-box hidden">
+              <div class="continue-left">
+                <span class="continue-icon-box" id="continueFileIcon"></span>
+                <div class="continue-info">
+                  <span class="continue-label mono">TIẾP TỤC HỌC</span>
+                  <strong id="continueFileName">Tên bài học gần nhất</strong>
+                </div>
+              </div>
+              <button id="continueBtn" class="btn btn-primary btn-sm">
+                <span>Vào học ngay</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+
+            <!-- 3. Category Filter Pills + Modules Grid -->
+            <div class="section-block" id="modulesSection">
+              <div class="section-heading">
+                <div class="section-title-group">
+                  <span class="section-marker"></span>
+                  <h2>Chuyên Mục Đào Tạo</h2>
+                </div>
+                <span id="moduleCountLabel" class="mono muted"></span>
+              </div>
+
+              <div class="category-bar" id="categoryBar">
+                <button class="cat-chip active" data-cat="all">Tất cả</button>
+                <button class="cat-chip" data-cat="plc">PLC &amp; Tự động hóa</button>
+                <button class="cat-chip" data-cat="cad">AutoCAD / Revit / BIM</button>
+                <button class="cat-chip" data-cat="industrial">Điện công nghiệp</button>
+                <button class="cat-chip" data-cat="electronics">Điện tử – Điện lạnh</button>
+                <button class="cat-chip" data-cat="pdf">Sách &amp; Giáo trình PDF</button>
+              </div>
+
+              <!-- 4. Modules Grid (3 cols desktop) -->
+              <div id="modulesGrid" class="modules-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: FOLDER BROWSER -->
+        <section id="folderView" class="folder-view hidden">
+          <div class="folder-container">
+            <div class="folder-header">
+              <nav id="folderBreadcrumbs" class="breadcrumbs"></nav>
+              <div class="folder-title-row">
+                <h1 id="folderViewTitle">Tên thư mục</h1>
+                <span id="folderViewCount" class="mono badge-pill">0 mục</span>
+              </div>
+            </div>
+            <div id="folderTableWrap" class="folder-table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: INLINE DOCUMENT VIEWER -->
+        <section id="viewerView" class="viewer-view hidden">
+          <div class="viewer-toolbar">
+            <div class="viewer-meta">
+              <nav id="breadcrumbs" class="breadcrumbs" aria-label="Đường dẫn thư mục"></nav>
+              <div class="viewer-title-row">
+                <span id="viewerTypeBadge" class="type-badge mono">PDF</span>
+                <h1 id="viewerFileName" class="viewer-filename">Tên tài liệu</h1>
+                <span id="viewerFileSize" class="file-size-tag mono"></span>
+              </div>
+            </div>
+            <div class="viewer-controls">
+              <button id="markCompleteBtn" class="btn btn-secondary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Đánh dấu đã học</span>
+              </button>
+              <button id="prevLessonBtn" class="btn btn-ghost btn-sm" title="Tài liệu trước (Alt + ←)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                <span>Trước</span>
+              </button>
+              <button id="nextLessonBtn" class="btn btn-ghost btn-sm" title="Tài liệu tiếp theo (Alt + →)">
+                <span>Tiếp</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button id="fullscreenBtn" class="icon-btn" title="Toàn màn hình trình xem" aria-label="Toàn màn hình">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="viewer-frame-wrap" id="viewerFrameWrap">
+            <div id="viewerLoader" class="viewer-loader">
+              <div class="spinner"></div>
+              <span class="mono">ĐANG TẢI TÀI LIỆU...</span>
+            </div>
+            <iframe
+              id="docFrame"
+              class="doc-frame"
+              title="Trình xem tài liệu khóa học"
+              allow="autoplay; fullscreen"
+              allowfullscreen
+            ></iframe>
+            <div id="viewerWatermark" class="viewer-watermark mono hidden"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- COLUMN 3: RIGHT PERSONAL DASHBOARD SIDEBAR (310px) -->
+      <aside id="rightPanel" class="right-panel" aria-label="Bảng điều khiển cá nhân">
+        <!-- 1. Tiến độ của bạn -->
+        <section class="widget-card">
+          <div class="widget-head">
+            <h3 class="mono">TIẾN ĐỘ CỦA BẠN</h3>
+            <span class="streak-pill">🔥 Học đều mỗi ngày</span>
+          </div>
+          <div class="progress-ring-row">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 88 88">
+                <circle class="ring-bg" cx="44" cy="44" r="36" />
+                <circle class="ring-fg" id="rightProgressRing" cx="44" cy="44" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19" />
+              </svg>
+              <div class="ring-center">
+                <strong class="mono" id="rightProgressPct">0%</strong>
+                <span>Hoàn thành</span>
+              </div>
+            </div>
+            <div class="ring-stats">
+              <div class="ring-stat-val mono" id="rightProgressCount">0 / 0 Bài học</div>
+              <p class="ring-stat-desc" id="rightUserPlanInfo">Chưa đăng nhập • Chế độ xem thử</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Bài học gần đây -->
+        <section class="widget-card">
+          <div class="widget-head">
+            <h3 class="mono">BÀI HỌC GẦN ĐÂY</h3>
+          </div>
+          <div id="recentFilesList" class="recent-list">
+            <div class="widget-empty">Chưa có bài học nào được mở gần đây.</div>
+          </div>
+        </section>
+
+        <!-- 3. Lộ trình đề xuất -->
+        <section class="widget-card">
+          <div class="widget-head">
+            <h3 class="mono">LỘ TRÌNH ĐỀ XUẤT</h3>
+          </div>
+          <div id="roadmapList" class="roadmap-list"></div>
+        </section>
+
+        <!-- 4. Hỗ trợ kỹ thuật -->
+        <section class="support-card">
+          <div class="support-head">
+            <strong>Hỗ trợ kỹ thuật</strong>
+            <span class="mono">08:00 – 22:00</span>
+          </div>
+          <div class="support-actions">
+            <a id="hotlineBtn" href="tel:0799457172" class="btn btn-secondary btn-sm">Hotline 24/7</a>
+            <a id="zaloExpertBtn" href="https://zalo.me/0799457172" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Hỏi đáp chuyên gia VIP</a>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ĐĂNG NHẬP / ĐĂNG KÝ ==================== -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card modal-auth">
+      <div class="modal-header">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-tab="login">Đăng nhập</button>
+          <button type="button" class="auth-tab" data-auth-tab="register">Đăng ký</button>
+        </div>
+        <button id="closeAuthModalBtn" class="icon-btn" aria-label="Đóng">&times;</button>
+      </div>
+
+      <!-- Form Đăng nhập -->
+      <form id="loginForm" class="auth-form">
+        <h2 id="authModalTitle">Đăng nhập học viên</h2>
+        <p class="modal-desc">Đăng nhập để mở khóa toàn bộ lộ trình và quyền truy cập học tập.</p>
+
+        <div class="field">
+          <label for="loginUsername">Tên đăng nhập</label>
+          <input id="loginUsername" type="text" autocomplete="username" placeholder="Nhập tên đăng nhập..." />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Mật khẩu</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..." />
+        </div>
+
+        <div id="loginErrorBox" class="form-alert error hidden"></div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">Đăng nhập</button>
+      </form>
+
+      <!-- Form Đăng ký -->
+      <form id="registerForm" class="auth-form hidden">
+        <h2>Đăng ký tài khoản mới</h2>
+        <p class="modal-desc">Tài khoản đăng ký mới sẽ được gửi về hệ thống để Quản trị viên xét duyệt.</p>
+
+        <div class="field">
+          <label for="regFullName">Họ và tên</label>
+          <input id="regFullName" type="text" required placeholder="VD: Nguyễn Văn An" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="regUsername">Tên đăng nhập</label>
+            <input id="regUsername" type="text" required placeholder="viet_thuong_khong_dau" />
+          </div>
+          <div class="field">
+            <label for="regPhone">Số điện thoại / Zalo</label>
+            <input id="regPhone" type="tel" required placeholder="09xx..." />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="regPassword">Mật khẩu</label>
+            <input id="regPassword" type="password" required minlength="4" placeholder="Tối thiểu 4 ký tự" />
+          </div>
+          <div class="field">
+            <label for="regPassword2">Nhập lại mật khẩu</label>
+            <input id="regPassword2" type="password" required minlength="4" placeholder="Nhập lại mật khẩu" />
+          </div>
+        </div>
+
+        <div id="regMessageBox" class="form-alert hidden"></div>
+
+        <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Gửi đăng ký tài khoản</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VIP PAYWALL & THANH TOÁN ==================== -->
+  <div id="vipModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vipModalTitle">
+    <div class="modal-card modal-vip">
+      <div class="modal-header">
+        <div class="vip-badge-lg mono">★ E-TECH VIP PRO ACCESS</div>
+        <button id="closeVipModalBtn" class="icon-btn" aria-label="Đóng">&times;</button>
+      </div>
+      <h2 id="vipModalTitle">Mở khóa trọn bộ 20 chuyên đề Kỹ thuật Điện</h2>
+      <p class="modal-desc" id="vipModalDesc">Truy cập không giới hạn toàn bộ 9.156+ tài liệu PLC, AutoCAD, Revit M&amp;E, BIM, Điện lạnh và Video thực chiến.</p>
+
+      <div class="vip-grid">
+        <div class="vip-info-col">
+          <ul class="modal-list">
+            <li>Toàn bộ 20 chuyên mục &amp; cập nhật giáo trình mới</li>
+            <li>Xem trực tuyến tốc độ cao, lưu tiến độ học tập</li>
+            <li>Đăng nhập linh hoạt trên thiết bị cá nhân gần nhau</li>
+            <li>Hỗ trợ kỹ thuật trực tiếp qua Zalo / Hotline</li>
+          </ul>
+          <div class="vip-price-box">
+            <span>Gói thành viên VIP trọn bộ</span>
+            <div class="vip-price-row">
+              <strong id="vipPriceVal" class="mono">499.000đ</strong>
+              <del id="vipOrigPriceVal">1.500.000đ</del>
+            </div>
+          </div>
+          <div class="vip-cta-row">
+            <a id="vipZaloBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Zalo kích hoạt</a>
+            <button id="vipOpenLoginBtn" type="button" class="btn btn-secondary btn-sm">Đăng nhập tài khoản</button>
+          </div>
+          <div id="autoPayBox" class="autopay-box hidden">
+            <button id="autoPayCheckBtn" type="button" class="btn btn-success btn-sm btn-full">Tôi đã chuyển khoản — Kiểm tra tự động</button>
+            <div id="autoPayStatusBox" class="form-alert hidden" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div class="vip-qr-col">
+          <div class="qr-frame">
+            <img id="vipQrImg" src="" alt="QR Chuyển khoản" />
+          </div>
+          <div class="bank-meta mono" id="bankMetaBox"></div>
+          <button id="copyBankBtn" type="button" class="btn btn-secondary btn-sm btn-full">Sao chép thông tin CK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CÀI ĐẶT NHANH ==================== -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Cài đặt hệ thống</h2>
+        <button id="closeSettingsBtn" class="icon-btn" aria-label="Đóng">&times;</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="settings-row">
+          <div>
+            <strong>Giao diện Sáng / Tối</strong>
+            <span>Lưu tùy chọn giao diện trên trình duyệt</span>
+          </div>
+          <button id="settingsThemeBtn" class="btn btn-secondary btn-sm">Đổi giao diện</button>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Tài khoản hiện tại</strong>
+            <span id="settingsUserSummary">Chưa đăng nhập</span>
+          </div>
+          <button id="settingsAuthActionBtn" class="btn btn-primary btn-sm">Đăng nhập</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GIAO DIỆN ADMIN QUẢN LÝ HỆ THỐNG ==================== -->
+  <div id="adminModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminConsoleTitle">
+    <div class="modal-card modal-admin-console">
+      <div class="admin-console-head">
+        <div>
+          <h2 id="adminConsoleTitle">Bảng Quản Trị Hệ Thống</h2>
+          <span class="mono muted" id="adminSyncMeta">Dữ liệu trực tuyến</span>
+        </div>
+        <div class="admin-head-actions">
+          <button id="adminSyncBtn" class="btn btn-primary btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Làm mới dữ liệu</span>
+          </button>
+          <button id="adminLogoutBtn" class="btn btn-ghost btn-sm">Thoát Admin</button>
+          <button id="closeAdminModalBtn" class="icon-btn" aria-label="Đóng">&times;</button>
+        </div>
+      </div>
+
+      <div class="admin-kpis" id="adminKpis"></div>
+
+      <div class="admin-tabs" id="adminTabs">
+        <button class="admin-tab active" data-admin-tab="accounts">Tài khoản &amp; Tên hiển thị <span class="tab-count" id="tabCountAccounts">0</span></button>
+        <button class="admin-tab" data-admin-tab="pending">Chờ duyệt <span class="tab-count" id="tabCountPending">0</span></button>
+        <button class="admin-tab" data-admin-tab="settings">Nội dung &amp; Thanh toán</button>
+        <button class="admin-tab" data-admin-tab="violations">Vi phạm &amp; Cảnh báo <span class="tab-count" id="tabCountViolations">0</span></button>
+        <button class="admin-tab" data-admin-tab="sessions">Phiên hoạt động <span class="tab-count" id="tabCountSessions">0</span></button>
+      </div>
+
+      <div id="adminTabBody" class="admin-tab-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CẢNH BÁO BẢO MẬT / CẢNH BÁO TỪ ADMIN ==================== -->
+  <div id="securityAlertModal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true">
+    <div class="modal-card modal-security">
+      <div class="sec-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <h2 id="secModalTitle">Cảnh báo bảo mật</h2>
+      <p id="secModalDesc" class="modal-desc"></p>
+      <div id="secModalDetails" class="sec-details mono hidden"></div>
+      <div class="modal-actions">
+        <button id="secModalOkBtn" class="btn btn-primary">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="data/course-tree.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
