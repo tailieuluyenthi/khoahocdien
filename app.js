@@ -75,9 +75,6 @@
     expandedIds: new Set(),
     activeItemId: null,
     activeFolderId: null,
-    viewerSourceIdx: 0,
-    viewerSources: [],
-    activeBlobUrl: null,
     searchQuery: "",
     typeFilter: "all",
     moduleCategory: "all",
@@ -167,25 +164,6 @@
     folderViewTitle: document.getElementById("folderViewTitle"),
     folderViewCount: document.getElementById("folderViewCount"),
     folderTableWrap: document.getElementById("folderTableWrap"),
-    viewerView: document.getElementById("viewerView"),
-    breadcrumbs: document.getElementById("breadcrumbs"),
-    viewerTypeBadge: document.getElementById("viewerTypeBadge"),
-    viewerTitle: document.getElementById("viewerFileName"),
-    viewerSize: document.getElementById("viewerFileSize"),
-    switchServerBtn: document.getElementById("switchServerBtn"),
-    serverLabel: document.getElementById("serverLabel"),
-    popupPlayerBtn: document.getElementById("popupPlayerBtn"),
-    reloadViewerBtn: document.getElementById("reloadViewerBtn"),
-    markCompleteBtn: document.getElementById("markCompleteBtn"),
-    prevLessonBtn: document.getElementById("prevLessonBtn"),
-    nextLessonBtn: document.getElementById("nextLessonBtn"),
-    fullscreenBtn: document.getElementById("fullscreenBtn"),
-    viewerFrameWrap: document.getElementById("viewerFrameWrap"),
-    viewerLoader: document.getElementById("viewerLoader"),
-    docFrame: document.getElementById("docFrame"),
-    nativeMediaStage: document.getElementById("nativeMediaStage"),
-    viewerHelpBar: document.getElementById("viewerHelpBar"),
-    viewerWatermark: document.getElementById("viewerWatermark"),
     rightProgressRing: document.getElementById("rightProgressRing"),
     rightProgressPct: document.getElementById("rightProgressPct"),
     rightProgressCount: document.getElementById("rightProgressCount"),
@@ -684,10 +662,7 @@
     const { node, path } = entry;
     state.activeItemId = null;
     state.activeFolderId = folderId;
-    clearViewerStage();
-    el.viewerHelpBar.classList.add("hidden");
     el.dashboardView.classList.add("hidden");
-    el.viewerView.classList.add("hidden");
     el.folderView.classList.remove("hidden");
     el.headerBreadcrumb.textContent = "Thư mục / " + node.name;
 
@@ -705,8 +680,9 @@
         <thead>
           <tr>
             <th>Tên thư mục / tài liệu</th>
-            <th style="width:105px">Loại</th>
-            <th style="width:120px">Dung lượng</th>
+            <th style="width:95px">Loại</th>
+            <th style="width:105px">Dung lượng</th>
+            <th style="width:115px">Trạng thái</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -720,13 +696,25 @@
         const iconCls = isDir ? "icon-folder" : getIconClass(child._category, child);
         const typeText = isDir ? "THƯ MỤC" : getItemLabel(child);
         const sizeText = isDir ? `${child._itemCount || 0} tài liệu` : formatSize(child.size);
+        const isDone = !isDir && state.completedIds.has(child.id);
 
         tr.innerHTML = `
           <td><div class="tbl-name"><span class="node-icon ${iconCls}">${iconHtml}</span><span></span></div></td>
           <td class="mono" style="font-size:11.5px;color:var(--primary-light)">${typeText}</td>
           <td class="mono" style="font-size:11.5px;color:var(--text-muted)">${sizeText}</td>
+          <td>${isDir ? '<span class="muted" style="font-size:11px">—</span>' : `<button type="button" class="btn btn-xs ${isDone ? "btn-success" : "btn-secondary"} tbl-done-btn">${isDone ? "✓ Đã học" : "Đánh dấu"}</button>`}</td>
         `;
         tr.querySelector(".tbl-name span:last-child").textContent = child.name;
+
+        const doneBtn = tr.querySelector(".tbl-done-btn");
+        if (doneBtn) {
+          doneBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleItemComplete(child.id);
+            openFolder(folderId);
+          });
+        }
+
         tr.addEventListener("click", () => {
           if (isDir) {
             state.expandedIds.add(child.id);
@@ -744,104 +732,16 @@
     renderTree();
   }
 
-  function clearViewerStage() {
-    if (state.activeBlobUrl) {
-      try { URL.revokeObjectURL(state.activeBlobUrl); } catch (_) {}
-      state.activeBlobUrl = null;
-    }
-    el.nativeMediaStage.innerHTML = "";
-    el.nativeMediaStage.classList.add("hidden");
-    el.docFrame.classList.remove("hidden");
-    el.docFrame.src = "about:blank";
-  }
-
-  function buildViewerSources(item) {
-    const id = encodeURIComponent(item.id);
-    const list = [
-      { label: "Máy chủ 1", kind: "iframe", url: `https://drive.google.com/file/d/${id}/preview` },
-      { label: "Máy chủ 2", kind: "iframe", url: `https://docs.google.com/file/d/${id}/preview` }
-    ];
-    if (item._category === "pdf" || item._category === "doc") {
-      list.push({
-        label: "Máy chủ 3",
-        kind: "iframe",
-        url: `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent("https://drive.google.com/uc?id=" + item.id)}`
-      });
-    }
-    list.push({ label: "Máy chủ App", kind: "backend", item });
-    return list;
-  }
-
-  async function loadViewerSource(idx) {
-    if (!state.viewerSources.length) return;
-    state.viewerSourceIdx = idx % state.viewerSources.length;
-    const src = state.viewerSources[state.viewerSourceIdx];
-    el.serverLabel.textContent = src.label;
-    el.viewerHelpBar.classList.remove("hidden");
-
-    if (state.activeBlobUrl) {
-      try { URL.revokeObjectURL(state.activeBlobUrl); } catch (_) {}
-      state.activeBlobUrl = null;
-    }
-
-    if (src.kind === "iframe") {
-      el.nativeMediaStage.innerHTML = "";
-      el.nativeMediaStage.classList.add("hidden");
-      el.docFrame.classList.remove("hidden");
-      el.viewerLoader.classList.remove("hidden");
-      el.docFrame.src = src.url;
-      return;
-    }
-
-    // Máy chủ App (chạy qua tài khoản chủ web trên Code.gs)
-    el.docFrame.src = "about:blank";
-    el.docFrame.classList.add("hidden");
-    el.nativeMediaStage.classList.remove("hidden");
-    el.viewerLoader.classList.remove("hidden");
-
-    try {
-      const isFree = isFreeModuleId(src.item._rootModId);
-      const res = await ApiService.call({
-        action: "getPlayableSource",
-        fileId: src.item.id,
-        isFree,
-        username: state.user ? state.user.username : "",
-        token: state.token || ""
-      });
-
-      if (res && res.success && res.mode === "stream" && res.streamUrl) {
-        el.viewerLoader.classList.add("hidden");
-        el.nativeMediaStage.innerHTML = `<video src="${escapeHtml(res.streamUrl)}" controls controlsList="nodownload" disablePictureInPicture autoplay playsinline></video>`;
-        return;
-      }
-
-      if (res && res.success && res.mode === "base64" && res.base64) {
-        const bin = atob(res.base64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const blob = new Blob([bytes], { type: res.mimeType || "application/octet-stream" });
-        const blobUrl = URL.createObjectURL(blob);
-        state.activeBlobUrl = blobUrl;
-        el.viewerLoader.classList.add("hidden");
-        if ((res.mimeType || "").startsWith("video/")) {
-          el.nativeMediaStage.innerHTML = `<video src="${blobUrl}" controls controlsList="nodownload" disablePictureInPicture autoplay playsinline></video>`;
-        } else if ((res.mimeType || "").startsWith("image/")) {
-          el.nativeMediaStage.innerHTML = `<img src="${blobUrl}" alt="Tài liệu" />`;
-        } else {
-          el.nativeMediaStage.innerHTML = `<iframe src="${blobUrl}"></iframe>`;
-        }
-        return;
-      }
-
-      // Nếu chủ gốc khóa canDownload=false -> tự chuyển tiếp sang Máy chủ 2 (docs.google.com/preview)
-      el.viewerLoader.classList.add("hidden");
-      showToast((res && res.message) || "Đã chuyển sang máy chủ dự phòng.");
-      loadViewerSource(1);
-    } catch (err) {
-      el.viewerLoader.classList.add("hidden");
-      showToast("Không tải được từ Máy chủ App, đang chuyển dự phòng.");
-      loadViewerSource(1);
-    }
+  function toggleItemComplete(itemId) {
+    const isNowDone = !state.completedIds.has(itemId);
+    if (isNowDone) state.completedIds.add(itemId);
+    else state.completedIds.delete(itemId);
+    localStorage.setItem(STORAGE_COMPLETED, JSON.stringify([...state.completedIds]));
+    updateProgressUI();
+    renderRightPanel();
+    renderModulesGrid();
+    renderTree();
+    showToast(isNowDone ? "Đã đánh dấu hoàn thành bài học" : "Đã bỏ đánh dấu hoàn thành");
   }
 
   function openItem(itemId) {
@@ -854,56 +754,22 @@
     }
 
     state.activeItemId = itemId;
-    state.activeFolderId = null;
     localStorage.setItem(STORAGE_LAST_FILE, itemId);
 
     state.recentIds = [itemId, ...state.recentIds.filter((id) => id !== itemId)].slice(0, 5);
     localStorage.setItem(STORAGE_RECENT, JSON.stringify(state.recentIds));
     renderRecentList();
+    updateContinueBox();
 
-    window.location.hash = "item=" + encodeURIComponent(itemId);
-    for (const folder of item._path) {
-      if (folder.id !== state.tree.id) state.expandedIds.add(folder.id);
-    }
-
-    el.dashboardView.classList.add("hidden");
-    el.folderView.classList.add("hidden");
-    el.viewerView.classList.remove("hidden");
-    el.headerBreadcrumb.textContent = "Trình xem / " + item.name;
-
-    renderBreadcrumbs(el.breadcrumbs, item._path.slice(1));
-    el.viewerTypeBadge.textContent = getItemLabel(item);
-    el.viewerTitle.textContent = item.name;
-    el.viewerSize.textContent = formatSize(item.size);
-
-    updateCompleteButton();
-    el.prevLessonBtn.disabled = item._flatIndex <= 0;
-    el.nextLessonBtn.disabled = item._flatIndex >= state.flatItems.length - 1;
-
-    if (state.user) {
-      el.viewerWatermark.textContent = `${state.user.username} • ${state.clientGeo.ip}`;
-      el.viewerWatermark.classList.remove("hidden");
-    } else {
-      el.viewerWatermark.classList.add("hidden");
-    }
-
-    state.viewerSources = buildViewerSources(item);
-    const isVideo = item._category === "video";
-    el.popupPlayerBtn.classList.toggle("hidden", !isVideo);
-    el.viewerHelpBar.textContent = isVideo
-      ? "Video lỗi do trình duyệt chặn cookie? Bấm 'Cửa sổ phát' ở trên hoặc 'Đổi máy chủ' →"
-      : "Không tải được? Bấm để đổi sang máy chủ phát dự phòng →";
-    loadViewerSource(0);
-
+    const driveUrl = `https://drive.google.com/file/d/${encodeURIComponent(item.id)}/view`;
+    window.open(driveUrl, "_blank", "noopener,noreferrer");
+    showToast("Đang mở trên Google Drive...");
     renderTree();
   }
 
   function showDashboard() {
     state.activeItemId = null;
     state.activeFolderId = null;
-    clearViewerStage();
-    el.viewerHelpBar.classList.add("hidden");
-    el.viewerView.classList.add("hidden");
     el.folderView.classList.add("hidden");
     el.dashboardView.classList.remove("hidden");
     el.headerBreadcrumb.textContent = "Dashboard / Tổng quan";
@@ -912,13 +778,6 @@
     updateContinueBox();
     renderModulesGrid();
     renderTree();
-  }
-
-  function updateCompleteButton() {
-    if (!state.activeItemId) return;
-    const done = state.completedIds.has(state.activeItemId);
-    el.markCompleteBtn.classList.toggle("completed", done);
-    el.markCompleteBtn.querySelector("span").textContent = done ? "Đã hoàn thành" : "Đánh dấu đã học";
   }
 
   function updateProgressUI() {
@@ -1804,7 +1663,6 @@
   }
 
   function initEvents() {
-    el.docFrame.addEventListener("load", () => el.viewerLoader.classList.add("hidden"));
     el.homeBtn.addEventListener("click", showDashboard);
     el.railLogoBtn.addEventListener("click", showDashboard);
 
@@ -1911,56 +1769,6 @@
     el.collapseAllBtn.addEventListener("click", () => {
       state.expandedIds.clear();
       renderTree();
-    });
-
-    el.markCompleteBtn.addEventListener("click", () => {
-      if (!state.activeItemId) return;
-      const isNowDone = !state.completedIds.has(state.activeItemId);
-      if (isNowDone) state.completedIds.add(state.activeItemId);
-      else state.completedIds.delete(state.activeItemId);
-      localStorage.setItem(STORAGE_COMPLETED, JSON.stringify([...state.completedIds]));
-      updateCompleteButton();
-      updateProgressUI();
-      renderRightPanel();
-      renderModulesGrid();
-      renderTree();
-      showToast(isNowDone ? "Đã đánh dấu hoàn thành bài học" : "Đã bỏ đánh dấu hoàn thành");
-    });
-
-    el.prevLessonBtn.addEventListener("click", () => {
-      const curr = state.itemById.get(state.activeItemId);
-      if (curr && curr._flatIndex > 0) openItem(state.flatItems[curr._flatIndex - 1].id);
-    });
-    el.nextLessonBtn.addEventListener("click", () => {
-      const curr = state.itemById.get(state.activeItemId);
-      if (curr && curr._flatIndex < state.flatItems.length - 1) openItem(state.flatItems[curr._flatIndex + 1].id);
-    });
-    el.fullscreenBtn.addEventListener("click", () => {
-      if (!document.fullscreenElement) el.viewerFrameWrap.requestFullscreen?.();
-      else document.exitFullscreen?.();
-    });
-    const cycleServer = () => {
-      if (!state.viewerSources.length) return;
-      const nextIdx = (state.viewerSourceIdx + 1) % state.viewerSources.length;
-      loadViewerSource(nextIdx);
-      showToast("Đã chuyển sang " + state.viewerSources[nextIdx].label);
-    };
-    el.switchServerBtn.addEventListener("click", cycleServer);
-    el.viewerHelpBar.addEventListener("click", cycleServer);
-    el.reloadViewerBtn.addEventListener("click", () => {
-      if (state.viewerSources.length) {
-        loadViewerSource(state.viewerSourceIdx);
-        showToast("Đang tải lại...");
-      }
-    });
-    el.popupPlayerBtn.addEventListener("click", () => {
-      if (!state.activeItemId) return;
-      const url = `https://drive.google.com/file/d/${encodeURIComponent(state.activeItemId)}/preview`;
-      const w = Math.min(1040, Math.round(window.screen.availWidth * 0.82));
-      const h = Math.min(640, Math.round(window.screen.availHeight * 0.78));
-      const left = Math.round((window.screen.availWidth - w) / 2);
-      const top = Math.round((window.screen.availHeight - h) / 2);
-      window.open(url, "ethub_video_player", `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes`);
     });
 
     const savedTheme = localStorage.getItem(STORAGE_THEME) || "dark";
@@ -2190,10 +1998,6 @@
         el.vipModal.classList.add("hidden");
         el.settingsModal.classList.add("hidden");
         el.securityAlertModal.classList.add("hidden");
-      } else if (e.altKey && e.key === "ArrowLeft" && !el.prevLessonBtn.disabled) {
-        el.prevLessonBtn.click();
-      } else if (e.altKey && e.key === "ArrowRight" && !el.nextLessonBtn.disabled) {
-        el.nextLessonBtn.click();
       }
     });
   }

@@ -285,66 +285,6 @@
             <div id="folderTableWrap" class="folder-table-wrap"></div>
           </div>
         </section>
-
-        <!-- VIEW 3: INLINE DOCUMENT VIEWER -->
-        <section id="viewerView" class="viewer-view hidden">
-          <div class="viewer-toolbar">
-            <div class="viewer-meta">
-              <nav id="breadcrumbs" class="breadcrumbs" aria-label="Đường dẫn thư mục"></nav>
-              <div class="viewer-title-row">
-                <span id="viewerTypeBadge" class="type-badge mono">PDF</span>
-                <h1 id="viewerFileName" class="viewer-filename">Tên tài liệu</h1>
-                <span id="viewerFileSize" class="file-size-tag mono"></span>
-              </div>
-            </div>
-            <div class="viewer-controls">
-              <button id="switchServerBtn" class="btn btn-secondary btn-sm" title="Đổi nguồn phát nếu video/tài liệu bị lỗi tải">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                <span id="serverLabel">Máy chủ 1</span>
-              </button>
-              <button id="popupPlayerBtn" class="btn btn-primary btn-sm hidden" title="Phát video trong cửa sổ nổi (tránh lỗi chặn cookie trình duyệt)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
-                <span>Cửa sổ phát</span>
-              </button>
-              <button id="reloadViewerBtn" class="icon-btn" title="Tải lại khung phát" aria-label="Tải lại">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-              </button>
-              <button id="markCompleteBtn" class="btn btn-secondary btn-sm">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Đánh dấu đã học</span>
-              </button>
-              <button id="prevLessonBtn" class="btn btn-ghost btn-sm" title="Tài liệu trước (Alt + ←)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-                <span>Trước</span>
-              </button>
-              <button id="nextLessonBtn" class="btn btn-ghost btn-sm" title="Tài liệu tiếp theo (Alt + →)">
-                <span>Tiếp</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-              <button id="fullscreenBtn" class="icon-btn" title="Toàn màn hình trình xem" aria-label="Toàn màn hình">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="viewer-frame-wrap" id="viewerFrameWrap">
-            <div id="viewerLoader" class="viewer-loader">
-              <div class="spinner"></div>
-              <span class="mono">ĐANG TẢI TÀI LIỆU...</span>
-            </div>
-            <iframe
-              id="docFrame"
-              class="doc-frame"
-              title="Trình xem tài liệu khóa học"
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-              allowfullscreen
-            ></iframe>
-            <div id="nativeMediaStage" class="native-media-stage hidden"></div>
-            <div class="viewer-popout-shield" title="Nội dung được bảo vệ"></div>
-            <button id="viewerHelpBar" type="button" class="viewer-help-bar hidden">Không tải được? Bấm để đổi sang máy chủ phát dự phòng &rarr;</button>
-            <div id="viewerWatermark" class="viewer-watermark mono hidden"></div>
-          </div>
-        </section>
       </main>
 
       <!-- COLUMN 3: RIGHT PERSONAL DASHBOARD SIDEBAR (310px) -->
