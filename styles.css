@@ -669,6 +669,44 @@ a { color: inherit; text-decoration: none; }
   background: transparent;
 }
 
+.native-media-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #020617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.native-media-stage video,
+.native-media-stage img,
+.native-media-stage iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  object-fit: contain;
+}
+
+.viewer-help-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  z-index: 5;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+  font-size: 11.5px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  transition: all 160ms ease;
+}
+.viewer-help-bar:hover {
+  background: #0ea5e9;
+  color: #041322;
+}
+
 /* ==================== COLUMN 3: RIGHT PERSONAL SIDEBAR ==================== */
 .right-panel {
   width: var(--right-width);

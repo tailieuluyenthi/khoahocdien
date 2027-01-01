@@ -3,7 +3,7 @@
 
   // ==================== CẤU HÌNH MẶC ĐỊNH ====================
   const CONFIG = {
-    WEB_APP_URL: "https://script.google.com/macros/s/AKfycbym6p_oP2vtnsYFRpHur6yweHV0X7zDvizPUqd3Ee2NljTbE2zTnGvi5s9H1Wb8ROp1XA/exec",
+    WEB_APP_URL: "https://script.google.com/macros/s/AKfycbxB0TUl81kkwQS6oK6MXsQj6r2sFYzGD24hIaJVGTsZXE5wC3e46Dqt5gRobm9NT8rCuw/exec",
     HEARTBEAT_MS: 45000,
     ENABLE_ANTI_COPY: true
   };
@@ -75,6 +75,9 @@
     expandedIds: new Set(),
     activeItemId: null,
     activeFolderId: null,
+    viewerSourceIdx: 0,
+    viewerSources: [],
+    activeBlobUrl: null,
     searchQuery: "",
     typeFilter: "all",
     moduleCategory: "all",
@@ -169,6 +172,9 @@
     viewerTypeBadge: document.getElementById("viewerTypeBadge"),
     viewerTitle: document.getElementById("viewerFileName"),
     viewerSize: document.getElementById("viewerFileSize"),
+    switchServerBtn: document.getElementById("switchServerBtn"),
+    serverLabel: document.getElementById("serverLabel"),
+    reloadViewerBtn: document.getElementById("reloadViewerBtn"),
     markCompleteBtn: document.getElementById("markCompleteBtn"),
     prevLessonBtn: document.getElementById("prevLessonBtn"),
     nextLessonBtn: document.getElementById("nextLessonBtn"),
@@ -176,6 +182,8 @@
     viewerFrameWrap: document.getElementById("viewerFrameWrap"),
     viewerLoader: document.getElementById("viewerLoader"),
     docFrame: document.getElementById("docFrame"),
+    nativeMediaStage: document.getElementById("nativeMediaStage"),
+    viewerHelpBar: document.getElementById("viewerHelpBar"),
     viewerWatermark: document.getElementById("viewerWatermark"),
     rightProgressRing: document.getElementById("rightProgressRing"),
     rightProgressPct: document.getElementById("rightProgressPct"),
@@ -675,7 +683,8 @@
     const { node, path } = entry;
     state.activeItemId = null;
     state.activeFolderId = folderId;
-    el.docFrame.src = "about:blank";
+    clearViewerStage();
+    el.viewerHelpBar.classList.add("hidden");
     el.dashboardView.classList.add("hidden");
     el.viewerView.classList.add("hidden");
     el.folderView.classList.remove("hidden");
@@ -734,6 +743,106 @@
     renderTree();
   }
 
+  function clearViewerStage() {
+    if (state.activeBlobUrl) {
+      try { URL.revokeObjectURL(state.activeBlobUrl); } catch (_) {}
+      state.activeBlobUrl = null;
+    }
+    el.nativeMediaStage.innerHTML = "";
+    el.nativeMediaStage.classList.add("hidden");
+    el.docFrame.classList.remove("hidden");
+    el.docFrame.src = "about:blank";
+  }
+
+  function buildViewerSources(item) {
+    const id = encodeURIComponent(item.id);
+    const list = [
+      { label: "Máy chủ 1", kind: "iframe", url: `https://drive.google.com/file/d/${id}/preview` },
+      { label: "Máy chủ 2", kind: "iframe", url: `https://docs.google.com/file/d/${id}/preview` }
+    ];
+    if (item._category === "pdf" || item._category === "doc") {
+      list.push({
+        label: "Máy chủ 3",
+        kind: "iframe",
+        url: `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent("https://drive.google.com/uc?id=" + item.id)}`
+      });
+    }
+    list.push({ label: "Máy chủ App", kind: "backend", item });
+    return list;
+  }
+
+  async function loadViewerSource(idx) {
+    if (!state.viewerSources.length) return;
+    state.viewerSourceIdx = idx % state.viewerSources.length;
+    const src = state.viewerSources[state.viewerSourceIdx];
+    el.serverLabel.textContent = src.label;
+    el.viewerHelpBar.classList.remove("hidden");
+
+    if (state.activeBlobUrl) {
+      try { URL.revokeObjectURL(state.activeBlobUrl); } catch (_) {}
+      state.activeBlobUrl = null;
+    }
+
+    if (src.kind === "iframe") {
+      el.nativeMediaStage.innerHTML = "";
+      el.nativeMediaStage.classList.add("hidden");
+      el.docFrame.classList.remove("hidden");
+      el.viewerLoader.classList.remove("hidden");
+      el.docFrame.src = src.url;
+      return;
+    }
+
+    // Máy chủ App (chạy qua tài khoản chủ web trên Code.gs)
+    el.docFrame.src = "about:blank";
+    el.docFrame.classList.add("hidden");
+    el.nativeMediaStage.classList.remove("hidden");
+    el.viewerLoader.classList.remove("hidden");
+
+    try {
+      const isFree = isFreeModuleId(src.item._rootModId);
+      const res = await ApiService.call({
+        action: "getPlayableSource",
+        fileId: src.item.id,
+        isFree,
+        username: state.user ? state.user.username : "",
+        token: state.token || ""
+      });
+
+      if (res && res.success && res.mode === "stream" && res.streamUrl) {
+        el.viewerLoader.classList.add("hidden");
+        el.nativeMediaStage.innerHTML = `<video src="${escapeHtml(res.streamUrl)}" controls controlsList="nodownload" disablePictureInPicture autoplay playsinline></video>`;
+        return;
+      }
+
+      if (res && res.success && res.mode === "base64" && res.base64) {
+        const bin = atob(res.base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: res.mimeType || "application/octet-stream" });
+        const blobUrl = URL.createObjectURL(blob);
+        state.activeBlobUrl = blobUrl;
+        el.viewerLoader.classList.add("hidden");
+        if ((res.mimeType || "").startsWith("video/")) {
+          el.nativeMediaStage.innerHTML = `<video src="${blobUrl}" controls controlsList="nodownload" disablePictureInPicture autoplay playsinline></video>`;
+        } else if ((res.mimeType || "").startsWith("image/")) {
+          el.nativeMediaStage.innerHTML = `<img src="${blobUrl}" alt="Tài liệu" />`;
+        } else {
+          el.nativeMediaStage.innerHTML = `<iframe src="${blobUrl}"></iframe>`;
+        }
+        return;
+      }
+
+      // Nếu chủ gốc khóa canDownload=false -> tự chuyển tiếp sang Máy chủ 2 (docs.google.com/preview)
+      el.viewerLoader.classList.add("hidden");
+      showToast((res && res.message) || "Đã chuyển sang máy chủ dự phòng.");
+      loadViewerSource(1);
+    } catch (err) {
+      el.viewerLoader.classList.add("hidden");
+      showToast("Không tải được từ Máy chủ App, đang chuyển dự phòng.");
+      loadViewerSource(1);
+    }
+  }
+
   function openItem(itemId) {
     const item = state.itemById.get(itemId);
     if (!item) return;
@@ -777,8 +886,8 @@
       el.viewerWatermark.classList.add("hidden");
     }
 
-    el.viewerLoader.classList.remove("hidden");
-    el.docFrame.src = `https://drive.google.com/file/d/${encodeURIComponent(item.id)}/preview`;
+    state.viewerSources = buildViewerSources(item);
+    loadViewerSource(0);
 
     renderTree();
   }
@@ -786,7 +895,8 @@
   function showDashboard() {
     state.activeItemId = null;
     state.activeFolderId = null;
-    el.docFrame.src = "about:blank";
+    clearViewerStage();
+    el.viewerHelpBar.classList.add("hidden");
     el.viewerView.classList.add("hidden");
     el.folderView.classList.add("hidden");
     el.dashboardView.classList.remove("hidden");
@@ -1823,6 +1933,20 @@
       if (!document.fullscreenElement) el.viewerFrameWrap.requestFullscreen?.();
       else document.exitFullscreen?.();
     });
+    const cycleServer = () => {
+      if (!state.viewerSources.length) return;
+      const nextIdx = (state.viewerSourceIdx + 1) % state.viewerSources.length;
+      loadViewerSource(nextIdx);
+      showToast("Đã chuyển sang " + state.viewerSources[nextIdx].label);
+    };
+    el.switchServerBtn.addEventListener("click", cycleServer);
+    el.viewerHelpBar.addEventListener("click", cycleServer);
+    el.reloadViewerBtn.addEventListener("click", () => {
+      if (state.viewerSources.length) {
+        loadViewerSource(state.viewerSourceIdx);
+        showToast("Đang tải lại...");
+      }
+    });
 
     const savedTheme = localStorage.getItem(STORAGE_THEME) || "dark";
     document.documentElement.setAttribute("data-theme", savedTheme);
@@ -2087,6 +2211,12 @@
     if (state.user && state.token) {
       runHeartbeatCheck();
       startHeartbeat();
+    }
+
+    if (window.location.protocol === "file:") {
+      setTimeout(() => {
+        showToast("Mẹo: Đưa web lên HTTPS (Cloudflare/GitHub Pages) để trình phát video hoạt động ổn định trên mọi trình duyệt.");
+      }, 1200);
     }
 
     const hash = window.location.hash;

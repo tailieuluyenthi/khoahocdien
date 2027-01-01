@@ -30,7 +30,11 @@ const CONFIG = {
   DISTANCE_THRESHOLD_KM: 50,
   MAX_VIOLATIONS: 5,
   DEFAULT_REGISTER_STATUS: 'Pending',
-  ZALO_CONTACT: 'https://zalo.me/0799457172'
+  ZALO_CONTACT: 'https://zalo.me/0799457172',
+
+  // (Tùy chọn) URL Cloudflare Worker / Stream Proxy cho video dung lượng lớn do bạn sở hữu
+  VIDEO_PROXY_URL: '',
+  MAX_INLINE_MB: 12
 };
 
 const DEFAULT_SITE_SETTINGS = {
@@ -85,6 +89,9 @@ function handleRequest_(e, body) {
 
       case 'getPublicSettings':
         return jsonResponse_({ success: true, settings: readSiteSettings_() });
+
+      case 'getPlayableSource':
+        return jsonResponse_(getPlayableSource_(body));
 
       case 'register':
         return jsonResponse_(registerUser_(body));
@@ -185,6 +192,70 @@ function setupSheets() {
 
 function getSpreadsheet_() {
   return SpreadsheetApp.openById(CONFIG.SHEET_ID);
+}
+
+// ==================== LẤY NGUỒN PHÁT DỰ PHÒNG QUA TÀI KHOẢN CHỦ WEB ====================
+function getPlayableSource_(payload) {
+  const fileId = String(payload.fileId || '').trim();
+  const isFree = payload.isFree === true;
+  if (!fileId) return { success: false, message: 'Thiếu mã tài liệu.' };
+
+  // Xác thực phiên người dùng nếu là bài VIP
+  if (!isFree) {
+    const hb = heartbeat_({ username: payload.username, token: payload.token });
+    if (!hb.valid) {
+      return { success: false, message: 'Vui lòng đăng nhập tài khoản VIP để truy cập tài liệu này.' };
+    }
+    const role = String(hb.user.role || '').toUpperCase();
+    if (role !== 'VIP' && role !== 'ADMIN') {
+      return { success: false, message: 'Nội dung chỉ dành cho thành viên VIP.' };
+    }
+  }
+
+  // Nếu có proxy stream video riêng
+  if (CONFIG.VIDEO_PROXY_URL) {
+    return {
+      success: true,
+      mode: 'stream',
+      streamUrl: CONFIG.VIDEO_PROXY_URL + encodeURIComponent(fileId)
+    };
+  }
+
+  try {
+    const file = DriveApp.getFileById(fileId);
+    const mime = String(file.getMimeType() || '');
+    const size = file.getSize();
+    const maxBytes = CONFIG.MAX_INLINE_MB * 1024 * 1024;
+
+    if (size > 0 && size <= maxBytes && (mime.indexOf('pdf') !== -1 || mime.indexOf('image/') === 0 || mime.indexOf('video/') === 0)) {
+      const blob = file.getBlob();
+      return {
+        success: true,
+        mode: 'base64',
+        mimeType: mime,
+        base64: Utilities.base64Encode(blob.getBytes())
+      };
+    }
+  } catch (err) {
+    // Chủ gốc của file có thể đã khóa canDownload=false -> trả fallback embed an toàn
+    return {
+      success: false,
+      restrictedByOwner: true,
+      message: 'Tài liệu gốc bị chủ sở hữu giới hạn tải trực tiếp, đang dùng trình phát dự phòng.',
+      fallbackEmbeds: [
+        'https://docs.google.com/file/d/' + encodeURIComponent(fileId) + '/preview',
+        'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/preview'
+      ]
+    };
+  }
+
+  return {
+    success: false,
+    fallbackEmbeds: [
+      'https://docs.google.com/file/d/' + encodeURIComponent(fileId) + '/preview',
+      'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/preview'
+    ]
+  };
 }
 
 // ==================== SITE SETTINGS (LƯU & ĐỌC TỪ SHEET) ====================

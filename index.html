@@ -298,6 +298,13 @@
               </div>
             </div>
             <div class="viewer-controls">
+              <button id="switchServerBtn" class="btn btn-secondary btn-sm" title="Đổi nguồn phát nếu video/tài liệu bị lỗi tải">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span id="serverLabel">Máy chủ 1</span>
+              </button>
+              <button id="reloadViewerBtn" class="icon-btn" title="Tải lại khung phát" aria-label="Tải lại">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              </button>
               <button id="markCompleteBtn" class="btn btn-secondary btn-sm">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
                 <span>Đánh dấu đã học</span>
@@ -325,10 +332,13 @@
               id="docFrame"
               class="doc-frame"
               title="Trình xem tài liệu khóa học"
-              allow="autoplay; fullscreen"
+              referrerpolicy="no-referrer"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
               allowfullscreen
             ></iframe>
+            <div id="nativeMediaStage" class="native-media-stage hidden"></div>
             <div class="viewer-popout-shield" title="Nội dung được bảo vệ"></div>
+            <button id="viewerHelpBar" type="button" class="viewer-help-bar hidden">Không tải được? Bấm để đổi sang máy chủ phát dự phòng &rarr;</button>
             <div id="viewerWatermark" class="viewer-watermark mono hidden"></div>
           </div>
         </section>
