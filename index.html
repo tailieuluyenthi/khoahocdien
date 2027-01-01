@@ -225,9 +225,6 @@
                       <span>Khám phá kho tài liệu</span>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
                     </button>
-                    <button id="freeTrialBtn" class="btn btn-secondary">
-                      <span>Học thử miễn phí</span>
-                    </button>
                   </div>
                   <div class="hero-metrics" id="heroStats"></div>
                 </div>
@@ -348,21 +345,16 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: ĐĂNG NHẬP / ĐĂNG KÝ ==================== -->
+  <!-- ==================== MODAL: ĐĂNG NHẬP ==================== -->
   <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-card modal-auth">
       <div class="modal-header">
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab active" data-auth-tab="login">Đăng nhập</button>
-          <button type="button" class="auth-tab" data-auth-tab="register">Đăng ký</button>
-        </div>
+        <h2 id="authModalTitle">Đăng nhập học viên</h2>
         <button id="closeAuthModalBtn" class="icon-btn" aria-label="Đóng">&times;</button>
       </div>
 
-      <!-- Form Đăng nhập -->
       <form id="loginForm" class="auth-form">
-        <h2 id="authModalTitle">Đăng nhập học viên</h2>
-        <p class="modal-desc">Đăng nhập để mở khóa toàn bộ lộ trình và quyền truy cập học tập.</p>
+        <p class="modal-desc">Đăng nhập bằng tài khoản đã được Admin cấp để mở khóa toàn bộ kho khóa học.</p>
 
         <div class="field">
           <label for="loginUsername">Tên đăng nhập</label>
@@ -376,61 +368,6 @@
         <div id="loginErrorBox" class="form-alert error hidden"></div>
 
         <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">Đăng nhập</button>
-      </form>
-
-      <!-- Form Đăng ký (Bước 1: Nhập thông tin + Gmail | Bước 2: Nhập mã OTP) -->
-      <form id="registerForm" class="auth-form hidden">
-        <h2>Đăng ký tài khoản mới</h2>
-        <p class="modal-desc">Nhập Gmail để nhận mã xác nhận 6 số kích hoạt đăng ký.</p>
-
-        <div id="regInfoStep" class="auth-form">
-          <div class="field">
-            <label for="regFullName">Họ và tên</label>
-            <input id="regFullName" type="text" required placeholder="VD: Nguyễn Văn An" />
-          </div>
-          <div class="field">
-            <label for="regEmail">Gmail nhận mã xác nhận</label>
-            <input id="regEmail" type="email" required placeholder="tenban@gmail.com" />
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="regUsername">Tên đăng nhập</label>
-              <input id="regUsername" type="text" required placeholder="ten_dang_nhap" />
-            </div>
-            <div class="field">
-              <label for="regPhone">Số điện thoại / Zalo</label>
-              <input id="regPhone" type="tel" required placeholder="09xx..." />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="regPassword">Mật khẩu</label>
-              <input id="regPassword" type="password" required minlength="4" placeholder="Tối thiểu 4 ký tự" />
-            </div>
-            <div class="field">
-              <label for="regPassword2">Nhập lại mật khẩu</label>
-              <input id="regPassword2" type="password" required minlength="4" placeholder="Nhập lại mật khẩu" />
-            </div>
-          </div>
-          <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Gửi mã xác nhận về Gmail</button>
-        </div>
-
-        <div id="regOtpStep" class="auth-form hidden">
-          <div class="form-alert success" id="regOtpHintBox">
-            Mã xác nhận 6 số đã được gửi tới Gmail của bạn. Vui lòng kiểm tra cả Hộp thư đến và mục <strong>Thư rác (Spam)</strong>!
-          </div>
-          <div class="field">
-            <label for="regOtpInput">Nhập mã xác nhận (6 số)</label>
-            <input id="regOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 chữ số..." class="mono" style="text-align:center;font-size:18px;letter-spacing:6px" />
-          </div>
-          <button type="button" id="verifyOtpBtn" class="btn btn-primary btn-full">Xác nhận mã &amp; Hoàn tất đăng ký</button>
-          <div class="field-row">
-            <button type="button" id="resendOtpBtn" class="btn btn-secondary btn-sm">Gửi lại mã</button>
-            <button type="button" id="backToRegBtn" class="btn btn-ghost btn-sm">Sửa lại thông tin</button>
-          </div>
-        </div>
-
-        <div id="regMessageBox" class="form-alert hidden"></div>
       </form>
     </div>
   </div>
@@ -449,20 +386,23 @@
         <div class="vip-info-col">
           <ul class="modal-list">
             <li>Toàn bộ 20 chuyên mục &amp; cập nhật giáo trình mới</li>
-            <li>Xem trực tuyến tốc độ cao, lưu tiến độ học tập</li>
-            <li>Đăng nhập linh hoạt trên thiết bị cá nhân gần nhau</li>
+            <li>Xem trực tuyến trên Google Drive tốc độ cao</li>
+            <li>Đăng nhập tối đa 2 thiết bị trong cùng khu vực</li>
             <li>Hỗ trợ kỹ thuật trực tiếp qua Zalo / Hotline</li>
           </ul>
           <div class="vip-price-box">
-            <span>Gói thành viên VIP trọn bộ</span>
+            <span>Giá trọn bộ khóa học VIP</span>
             <div class="vip-price-row">
               <strong id="vipPriceVal" class="mono">499.000đ</strong>
               <del id="vipOrigPriceVal">1.500.000đ</del>
             </div>
           </div>
+          <div class="vip-notice-box">
+            <strong>Lưu ý quan trọng:</strong> Sau khi chuyển khoản xong, vui lòng bấm nút <strong>Zalo</strong> bên dưới để liên hệ Admin kiểm tra và cấp tài khoản kích hoạt quyền truy cập.
+          </div>
           <div class="vip-cta-row">
-            <button id="vipZaloBtn" type="button" class="btn btn-primary btn-sm">Zalo</button>
-            <button id="vipOpenLoginBtn" type="button" class="btn btn-secondary btn-sm">Đăng nhập tài khoản</button>
+            <button id="vipZaloBtn" type="button" class="btn btn-secondary btn-sm">Zalo</button>
+            <button id="vipOpenLoginBtn" type="button" class="btn btn-primary btn-sm">Đăng nhập ngay</button>
           </div>
           <div id="autoPayBox" class="autopay-box hidden">
             <button id="autoPayCheckBtn" type="button" class="btn btn-success btn-sm btn-full">Tôi đã chuyển khoản — Kiểm tra tự động</button>

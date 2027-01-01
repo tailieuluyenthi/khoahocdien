@@ -3,7 +3,7 @@
 
   // ==================== CẤU HÌNH MẶC ĐỊNH ====================
   const CONFIG = {
-    WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzJyO3QZPiq7WFklB1d7tNULM4MRUorADpS3e4UsUX3QBUidWJIVCGzA6gNrCtfCghgFQ/exec",
+    WEB_APP_URL: "https://script.google.com/macros/s/AKfycbz7ro4uvO3PC7mASq0O55WmhizwmJn_Dcd0kYN1UUfg72CEH44vaxu5blQaemBV-yAOOQ/exec",
     HEARTBEAT_MS: 45000,
     ENABLE_ANTI_COPY: true
   };
@@ -152,7 +152,6 @@
     heroDescText: document.getElementById("heroDescText"),
     heroStats: document.getElementById("heroStats"),
     exploreBtn: document.getElementById("exploreBtn"),
-    freeTrialBtn: document.getElementById("freeTrialBtn"),
     continueLearningBox: document.getElementById("continueLearningBox"),
     continueIcon: document.getElementById("continueFileIcon"),
     continueName: document.getElementById("continueFileName"),
@@ -177,26 +176,10 @@
     authModal: document.getElementById("authModal"),
     closeAuthModalBtn: document.getElementById("closeAuthModalBtn"),
     loginForm: document.getElementById("loginForm"),
-    registerForm: document.getElementById("registerForm"),
     loginUsername: document.getElementById("loginUsername"),
     loginPassword: document.getElementById("loginPassword"),
     loginSubmitBtn: document.getElementById("loginSubmitBtn"),
     loginErrorBox: document.getElementById("loginErrorBox"),
-    regInfoStep: document.getElementById("regInfoStep"),
-    regOtpStep: document.getElementById("regOtpStep"),
-    regOtpHintBox: document.getElementById("regOtpHintBox"),
-    regFullName: document.getElementById("regFullName"),
-    regEmail: document.getElementById("regEmail"),
-    regUsername: document.getElementById("regUsername"),
-    regPhone: document.getElementById("regPhone"),
-    regPassword: document.getElementById("regPassword"),
-    regPassword2: document.getElementById("regPassword2"),
-    regOtpInput: document.getElementById("regOtpInput"),
-    registerSubmitBtn: document.getElementById("registerSubmitBtn"),
-    verifyOtpBtn: document.getElementById("verifyOtpBtn"),
-    resendOtpBtn: document.getElementById("resendOtpBtn"),
-    backToRegBtn: document.getElementById("backToRegBtn"),
-    regMessageBox: document.getElementById("regMessageBox"),
     vipModal: document.getElementById("vipModal"),
     closeVipModalBtn: document.getElementById("closeVipModalBtn"),
     vipModalDesc: document.getElementById("vipModalDesc"),
@@ -372,12 +355,14 @@
   }
 
   function canAccessFolder(folderEntry) {
+    if (!state.user) return false;
     if (isVipUser()) return true;
     const rootMod = folderEntry.path.length >= 2 ? folderEntry.path[1] : folderEntry.node;
     return isFreeModuleId(rootMod.id);
   }
 
   function canAccessItem(item) {
+    if (!state.user) return false;
     if (isVipUser()) return true;
     return item._rootModId ? isFreeModuleId(item._rootModId) : false;
   }
@@ -424,23 +409,6 @@
         const d2 = await r2.json();
         state.clientGeo.ip = d2.ip || "127.0.0.1";
       } catch (__) {}
-    }
-
-    // 2. Ưu tiên tọa độ GPS chính xác cho kiểm tra bán kính 100m (nếu trình duyệt cho phép)
-    if (navigator.geolocation) {
-      await new Promise((resolve) => {
-        const tid = setTimeout(resolve, 2500);
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            clearTimeout(tid);
-            state.clientGeo.lat = pos.coords.latitude;
-            state.clientGeo.lng = pos.coords.longitude;
-            resolve();
-          },
-          () => { clearTimeout(tid); resolve(); },
-          { enableHighAccuracy: true, timeout: 2400, maximumAge: 60000 }
-        );
-      });
     }
 
     sessionStorage.setItem(GEO_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: state.clientGeo }));
@@ -522,6 +490,10 @@
 
   // ==================== EXPLORER DRAWER & LAZY TREE ====================
   function openExplorerDrawer() {
+    if (!state.user) {
+      openVipModal("Vui lòng chuyển khoản theo thông tin bên phải để đăng ký tài khoản VIP, hoặc bấm Đăng nhập nếu bạn đã có tài khoản.");
+      return;
+    }
     el.explorerDrawer.classList.add("open");
     el.drawerOverlay.classList.remove("hidden");
   }
@@ -546,6 +518,10 @@
   }
 
   function renderTree() {
+    if (!state.user) {
+      el.treeContainer.innerHTML = '<div class="tree-empty"><span>Vui lòng đăng nhập để xem danh sách tài liệu.</span></div>';
+      return;
+    }
     const query = state.searchQuery.trim().toLowerCase();
     const catBit = state.typeFilter === "all" ? 0 : (CAT_BITS[state.typeFilter] || 0);
     const isFiltering = Boolean(query || catBit || state.onlyBookmarks);
@@ -691,11 +667,15 @@
   }
 
   function openFolder(folderId) {
+    if (!state.user) {
+      openVipModal("Vui lòng chuyển khoản theo thông tin bên phải để đăng ký tài khoản VIP, hoặc bấm Đăng nhập nếu bạn đã có tài khoản.");
+      return;
+    }
     const entry = state.folderById.get(folderId);
     if (!entry) return;
 
     if (!canAccessFolder(entry)) {
-      openVipModal("Chuyên mục này thuộc gói VIP. Đăng nhập tài khoản VIP hoặc kích hoạt để truy cập toàn bộ.");
+      openVipModal("Chuyên mục này thuộc gói VIP. Nâng cấp tài khoản VIP để truy cập toàn bộ.");
       return;
     }
 
@@ -785,6 +765,10 @@
   }
 
   function openItem(itemId) {
+    if (!state.user) {
+      openVipModal("Vui lòng chuyển khoản theo thông tin bên phải để đăng ký tài khoản VIP, hoặc bấm Đăng nhập nếu bạn đã có tài khoản.");
+      return;
+    }
     const item = state.itemById.get(itemId);
     if (!item) return;
 
@@ -835,6 +819,10 @@
   }
 
   function updateContinueBox() {
+    if (!state.user) {
+      el.continueLearningBox.classList.add("hidden");
+      return;
+    }
     const lastId = localStorage.getItem(STORAGE_LAST_FILE);
     const lastItem = lastId ? state.itemById.get(lastId) : null;
     if (lastItem && !isHiddenModuleId(lastItem._rootModId)) {
@@ -861,6 +849,7 @@
       return;
     }
 
+    const isGuest = !state.user;
     const doneMap = computeModuleDoneMap();
     const vipUnlocked = isVipUser();
     const frag = document.createDocumentFragment();
@@ -872,6 +861,9 @@
       const isFree = isFreeModuleId(mod.id);
       const fmtLabel = summarizeModuleFormats(mod);
 
+      const badgeClass = isGuest ? "vip" : (vipUnlocked || isFree ? (isVipUser() ? "vip" : "free") : "vip");
+      const badgeLabel = isGuest ? "🔒 Đăng nhập" : (vipUnlocked ? "VIP" : (isFree ? "Được phép" : "🔒 VIP"));
+
       const card = document.createElement("button");
       card.className = "module-card";
       card.innerHTML = `
@@ -879,7 +871,7 @@
           <div class="module-card-top">
             <span class="module-icon-box">${ICONS.module}</span>
             <div class="module-badges">
-              <span class="access-pill ${isFree ? "free" : "vip"}">${isFree ? "Học thử" : (vipUnlocked ? "VIP" : "🔒 VIP")}</span>
+              <span class="access-pill ${badgeClass}">${badgeLabel}</span>
             </div>
           </div>
           <div class="module-title"></div>
@@ -897,6 +889,10 @@
       `;
       card.querySelector(".module-title").textContent = mod.name;
       card.addEventListener("click", () => {
+        if (!state.user) {
+          openVipModal("Vui lòng chuyển khoản theo thông tin bên phải để đăng ký tài khoản VIP, hoặc bấm Đăng nhập nếu bạn đã có tài khoản.");
+          return;
+        }
         state.expandedIds.add(mod.id);
         openFolder(mod.id);
       });
@@ -1014,6 +1010,8 @@
     }
     renderRightPanel();
     renderModulesGrid();
+    updateContinueBox();
+    renderTree();
   }
 
   function addNotification(msg, isWarn = false) {
@@ -1040,20 +1038,9 @@
     `).join("");
   }
 
-  function openAuthModal(tab = "login") {
+  function openAuthModal() {
     el.loginErrorBox.classList.add("hidden");
-    el.regMessageBox.classList.add("hidden");
-    el.regInfoStep.classList.remove("hidden");
-    el.regOtpStep.classList.add("hidden");
-    el.regOtpInput.value = "";
-    switchAuthTab(tab);
     el.authModal.classList.remove("hidden");
-  }
-
-  function switchAuthTab(tab) {
-    document.querySelectorAll(".auth-tab").forEach((b) => b.classList.toggle("active", b.dataset.authTab === tab));
-    el.loginForm.classList.toggle("hidden", tab !== "login");
-    el.registerForm.classList.toggle("hidden", tab !== "register");
   }
 
   function getActiveTransferSyntax() {
@@ -1710,11 +1697,6 @@
     el.railLogoBtn.addEventListener("click", showDashboard);
 
     el.exploreBtn.addEventListener("click", () => el.modulesSection.scrollIntoView({ behavior: "smooth", block: "start" }));
-    el.freeTrialBtn.addEventListener("click", () => {
-      const firstFree = getVisibleModules().find((m) => isFreeModuleId(m.id));
-      if (firstFree) openFolder(firstFree.id);
-      else showToast("Hiện chưa có chuyên mục học thử.");
-    });
 
     document.querySelectorAll(".rail-item").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1772,8 +1754,16 @@
       searchTimer = setTimeout(() => {
         state.searchQuery = val;
         state.onlyBookmarks = false;
-        renderTree();
-        if (val.trim().length > 0) openExplorerDrawer();
+        if (val.trim().length > 0) {
+          if (!state.user) {
+            openVipModal("Vui lòng chuyển khoản theo thông tin bên phải để đăng ký tài khoản VIP, hoặc bấm Đăng nhập nếu bạn đã có tài khoản.");
+            return;
+          }
+          renderTree();
+          openExplorerDrawer();
+        } else {
+          renderTree();
+        }
       }, 140);
     });
     el.clearSearchBtn.addEventListener("click", () => {
@@ -1893,9 +1883,6 @@
       else openAuthModal("login");
     });
     el.closeAuthModalBtn.addEventListener("click", () => el.authModal.classList.add("hidden"));
-    document.querySelectorAll(".auth-tab").forEach((b) => {
-      b.addEventListener("click", () => switchAuthTab(b.dataset.authTab));
-    });
 
     // ĐĂNG NHẬP CHUNG: TỰ NHẬN DIỆN MẬT KHẨU ADMIN NGAY TẠI Ô MẬT KHẨU
     el.loginForm.addEventListener("submit", async (e) => {
@@ -1977,6 +1964,7 @@
         localStorage.setItem(STORAGE_SESSION, JSON.stringify({ user: state.user, token: state.token }));
         el.authModal.classList.add("hidden");
         renderAuthUI();
+        renderTree();
         startHeartbeat();
         showToast("Đăng nhập thành công!");
         if (res.pendingWarning) handleIncomingWarning(res.pendingWarning);
@@ -1986,88 +1974,6 @@
       } finally {
         el.loginSubmitBtn.disabled = false;
         el.loginSubmitBtn.textContent = "Đăng nhập";
-      }
-    });
-
-    const triggerSendOtp = async () => {
-      el.regMessageBox.classList.add("hidden");
-      if (el.regPassword.value !== el.regPassword2.value) {
-        el.regMessageBox.textContent = "Mật khẩu nhập lại không khớp.";
-        el.regMessageBox.className = "form-alert error";
-        return;
-      }
-      el.registerSubmitBtn.disabled = true;
-      el.registerSubmitBtn.textContent = "Đang gửi mã về Gmail...";
-      try {
-        const res = await ApiService.call({
-          action: "sendRegisterOtp",
-          fullName: el.regFullName.value.trim(),
-          email: el.regEmail.value.trim(),
-          username: el.regUsername.value.trim(),
-          phone: el.regPhone.value.trim(),
-          password: el.regPassword.value
-        });
-        if (!res.success) {
-          el.regMessageBox.textContent = res.message || "Không gửi được mã.";
-          el.regMessageBox.className = "form-alert error";
-          return;
-        }
-        el.regOtpHintBox.innerHTML = `${escapeHtml(res.message)}`;
-        el.regInfoStep.classList.add("hidden");
-        el.regOtpStep.classList.remove("hidden");
-        el.regOtpInput.focus();
-      } catch (err) {
-        el.regMessageBox.textContent = "Lỗi kết nối máy chủ: " + err.message;
-        el.regMessageBox.className = "form-alert error";
-      } finally {
-        el.registerSubmitBtn.disabled = false;
-        el.registerSubmitBtn.textContent = "Gửi mã xác nhận về Gmail";
-      }
-    };
-
-    el.registerForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      await triggerSendOtp();
-    });
-    el.resendOtpBtn.addEventListener("click", async () => {
-      el.resendOtpBtn.disabled = true;
-      await triggerSendOtp();
-      el.resendOtpBtn.disabled = false;
-    });
-    el.backToRegBtn.addEventListener("click", () => {
-      el.regOtpStep.classList.add("hidden");
-      el.regInfoStep.classList.remove("hidden");
-      el.regMessageBox.classList.add("hidden");
-    });
-    el.verifyOtpBtn.addEventListener("click", async () => {
-      const otp = el.regOtpInput.value.trim();
-      if (!otp || otp.length < 4) {
-        el.regMessageBox.textContent = "Vui lòng nhập mã xác nhận 6 số đã gửi về Gmail.";
-        el.regMessageBox.className = "form-alert error";
-        return;
-      }
-      el.regMessageBox.classList.add("hidden");
-      el.verifyOtpBtn.disabled = true;
-      el.verifyOtpBtn.textContent = "Đang xác thực mã...";
-      try {
-        const res = await ApiService.call({
-          action: "verifyRegisterOtp",
-          email: el.regEmail.value.trim(),
-          otp: otp
-        });
-        el.regMessageBox.textContent = res.message;
-        el.regMessageBox.className = "form-alert " + (res.success ? "success" : "error");
-        if (res.success) {
-          el.registerForm.reset();
-          el.regOtpStep.classList.add("hidden");
-          el.regInfoStep.classList.remove("hidden");
-        }
-      } catch (err) {
-        el.regMessageBox.textContent = "Lỗi kết nối máy chủ: " + err.message;
-        el.regMessageBox.className = "form-alert error";
-      } finally {
-        el.verifyOtpBtn.disabled = false;
-        el.verifyOtpBtn.textContent = "Xác nhận mã & Hoàn tất đăng ký";
       }
     });
 

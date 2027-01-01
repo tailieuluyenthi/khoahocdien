@@ -27,7 +27,8 @@ const CONFIG = {
 
   HASH_PASSWORDS: false,
   SESSION_ACTIVE_WINDOW_MIN: 10,
-  DISTANCE_THRESHOLD_KM: 50,
+  MAX_CONCURRENT_DEVICES: 2,     // Tối đa 2 thiết bị cùng đăng nhập 1 lúc, thiết bị thứ 3 bị cảnh báo
+  OTP_TTL_SECONDS: 600,
   MAX_VIOLATIONS: 5,
   DEFAULT_REGISTER_STATUS: 'Pending',
   ZALO_CONTACT: 'https://zalo.me/0799457172',
@@ -93,6 +94,10 @@ function handleRequest_(e, body) {
       case 'getPlayableSource':
         return jsonResponse_(getPlayableSource_(body));
 
+      case 'sendRegisterOtp':
+        return jsonResponse_(sendRegisterOtp_(body));
+      case 'verifyRegisterOtp':
+        return jsonResponse_(verifyRegisterOtp_(body));
       case 'register':
         return jsonResponse_(registerUser_(body));
       case 'login':
@@ -147,11 +152,11 @@ function setupSheets() {
   const schema = [
     {
       name: CONFIG.SHEET_USERS,
-      headers: ['Username', 'PasswordHash', 'FullName', 'Phone', 'Role', 'ExpiryDate', 'Status', 'ViolationCount', 'PendingWarning', 'CreatedAt'],
+      headers: ['Username', 'PasswordHash', 'FullName', 'Email', 'Phone', 'Role', 'ExpiryDate', 'Status', 'ViolationCount', 'PendingWarning', 'CreatedAt'],
       sampleRows: [
-        ['hocvienvip', preparePassword_('123456'), 'Kỹ sư Nguyễn Minh Tuấn', '0799457172', 'VIP', '2027-12-31', 'Active', 0, '', new Date().toISOString()],
-        ['hocvienfree', preparePassword_('123456'), 'Học viên Dùng thử', '0909876543', 'Free', '2028-12-31', 'Active', 0, '', new Date().toISOString()],
-        ['hocviencho', preparePassword_('123456'), 'Trần Văn Nam', '0912345678', 'Free', '2027-12-31', 'Pending', 0, '', new Date().toISOString()]
+        ['hocvienvip', preparePassword_('123456'), 'Kỹ sư Nguyễn Minh Tuấn', 'vip@example.com', '0799457172', 'VIP', '2027-12-31', 'Active', 0, '', new Date().toISOString()],
+        ['hocvienfree', preparePassword_('123456'), 'Học viên Dùng thử', 'free@example.com', '0909876543', 'Free', '2028-12-31', 'Active', 0, '', new Date().toISOString()],
+        ['hocviencho', preparePassword_('123456'), 'Trần Văn Nam', 'pending@example.com', '0912345678', 'Free', '2027-12-31', 'Pending', 0, '', new Date().toISOString()]
       ]
     },
     {
@@ -396,56 +401,134 @@ function checkAutoPayment_(payload) {
   }
 }
 
-// ==================== ĐĂNG KÝ & ĐĂNG NHẬP ====================
-function registerUser_(payload) {
+// ==================== ĐĂNG KÝ QUA GMAIL OTP & ĐĂNG NHẬP ====================
+function sendRegisterOtp_(payload) {
+  const username = String(payload.username || '').trim().toLowerCase();
+  const password = String(payload.password || '');
+  const fullName = String(payload.fullName || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const phone = String(payload.phone || '').trim();
+
+  if (!username || !password || !fullName || !email) {
+    return { success: false, message: 'Vui lòng điền đầy đủ Họ tên, Gmail, Tên đăng nhập và Mật khẩu.' };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { success: false, message: 'Địa chỉ Gmail không hợp lệ.' };
+  }
+  if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
+    return { success: false, message: 'Tên đăng nhập dài 3–30 ký tự, chỉ gồm chữ thường, số hoặc dấu . _ -' };
+  }
+  if (password.length < 4) {
+    return { success: false, message: 'Mật khẩu tối thiểu 4 ký tự.' };
+  }
+
+  const ss = getSpreadsheet_();
+  const usersSheet = ss.getSheetByName(CONFIG.SHEET_USERS);
+  if (findUserRow_(usersSheet, username)) {
+    return { success: false, message: 'Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.' };
+  }
+  if (findUserByEmail_(usersSheet, email)) {
+    return { success: false, message: 'Gmail này đã được đăng ký cho tài khoản khác.' };
+  }
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const settings = readSiteSettings_();
+  const siteName = settings.siteName || 'E-TECH HUB';
+
+  const pendingData = {
+    otp: otp,
+    username: username,
+    password: password,
+    fullName: fullName,
+    email: email,
+    phone: phone,
+    createdAt: Date.now()
+  };
+
+  const cache = CacheService.getScriptCache();
+  cache.put('REG_OTP_' + email, JSON.stringify(pendingData), CONFIG.OTP_TTL_SECONDS);
+
+  try {
+    MailApp.sendEmail({
+      to: email,
+      subject: '[' + siteName + '] Mã xác nhận đăng ký tài khoản: ' + otp,
+      htmlBody:
+        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">' +
+        '<h2 style="color:#0ea5e9;margin-top:0;">Xác nhận đăng ký ' + siteName + '</h2>' +
+        '<p>Xin chào <strong>' + fullName + '</strong>,</p>' +
+        '<p>Mã xác nhận (OTP) để hoàn tất đăng ký tài khoản <strong>' + username + '</strong> của bạn là:</p>' +
+        '<div style="font-size:28px;font-weight:bold;letter-spacing:6px;text-align:center;padding:14px;background:#0b1120;color:#38bdf8;border-radius:10px;margin:16px 0;">' + otp + '</div>' +
+        '<p style="color:#64748b;font-size:13px;">Mã có hiệu lực trong 10 phút. Không chia sẻ mã này cho người khác.</p>' +
+        '</div>'
+    });
+  } catch (mailErr) {
+    return { success: false, message: 'Không gửi được mã về Gmail: ' + mailErr.message };
+  }
+
+  return {
+    success: true,
+    message: 'Mã xác nhận 6 số đã được gửi tới ' + email + '. Vui lòng kiểm tra cả Hộp thư đến và mục Thư rác (Spam)!'
+  };
+}
+
+function verifyRegisterOtp_(payload) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const username = String(payload.username || '').trim().toLowerCase();
-    const password = String(payload.password || '');
-    const fullName = String(payload.fullName || '').trim();
-    const phone = String(payload.phone || '').trim();
+    const email = String(payload.email || '').trim().toLowerCase();
+    const otp = String(payload.otp || '').trim();
+    if (!email || !otp) {
+      return { success: false, message: 'Vui lòng nhập đầy đủ Gmail và mã xác nhận.' };
+    }
 
-    if (!username || !password || !fullName) {
-      return { success: false, message: 'Vui lòng điền đầy đủ Tên đăng nhập, Họ tên và Mật khẩu.' };
+    const cache = CacheService.getScriptCache();
+    const raw = cache.get('REG_OTP_' + email);
+    if (!raw) {
+      return { success: false, message: 'Mã xác nhận đã hết hạn hoặc chưa được gửi. Vui lòng bấm Gửi lại mã.' };
     }
-    if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
-      return { success: false, message: 'Tên đăng nhập dài 3–30 ký tự, chỉ gồm chữ thường, số hoặc dấu . _ -' };
-    }
-    if (password.length < 4) {
-      return { success: false, message: 'Mật khẩu tối thiểu 4 ký tự.' };
+
+    const pending = JSON.parse(raw);
+    if (String(pending.otp) !== otp) {
+      return { success: false, message: 'Mã xác nhận không đúng. Vui lòng kiểm tra lại.' };
     }
 
     const ss = getSpreadsheet_();
     const usersSheet = ss.getSheetByName(CONFIG.SHEET_USERS);
-    if (findUserRow_(usersSheet, username)) {
-      return { success: false, message: 'Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.' };
+    if (findUserRow_(usersSheet, pending.username)) {
+      return { success: false, message: 'Tên đăng nhập đã tồn tại.' };
     }
 
     const defaultExpiry = new Date();
     defaultExpiry.setFullYear(defaultExpiry.getFullYear() + 1);
 
-    usersSheet.appendRow([
-      username,
-      preparePassword_(password),
-      fullName,
-      phone,
-      'Free',
-      formatDate_(defaultExpiry),
-      CONFIG.DEFAULT_REGISTER_STATUS,
-      0,
-      '',
-      new Date().toISOString()
-    ]);
+    appendUserRow_(usersSheet, {
+      Username: pending.username,
+      PasswordHash: preparePassword_(pending.password),
+      FullName: pending.fullName,
+      Email: pending.email,
+      Phone: pending.phone,
+      Role: 'Free',
+      ExpiryDate: formatDate_(defaultExpiry),
+      Status: CONFIG.DEFAULT_REGISTER_STATUS,
+      ViolationCount: 0,
+      PendingWarning: '',
+      CreatedAt: new Date().toISOString()
+    });
+
+    cache.remove('REG_OTP_' + email);
 
     return {
       success: true,
       status: CONFIG.DEFAULT_REGISTER_STATUS,
-      message: 'Đăng ký thành công! Tài khoản đang chờ Quản trị viên duyệt.'
+      message: 'Xác thực Gmail và đăng ký thành công! Tài khoản đang chờ Quản trị viên duyệt.'
     };
   } finally {
     lock.releaseLock();
   }
+}
+
+function registerUser_(payload) {
+  return sendRegisterOtp_(payload);
 }
 
 function loginUser_(payload) {
@@ -490,7 +573,8 @@ function loginUser_(payload) {
     const clientCountry = String(payload.country || 'VN').trim();
     const clientLat = parseFloat(payload.lat) || 0;
     const clientLng = parseFloat(payload.lng) || 0;
-    const clientDevice = String(payload.userAgent || 'Unknown Device').slice(0, 200);
+    const deviceId = String(payload.deviceId || clientIp).trim();
+    const clientDevice = (deviceId + ' | ' + String(payload.userAgent || 'Device')).slice(0, 200);
     const now = new Date();
     const nowIso = now.toISOString();
 
@@ -498,67 +582,50 @@ function loginUser_(payload) {
     let currentViolations = parseInt(u.ViolationCount, 10) || 0;
     let newStatus = status;
 
-    for (let i = 0; i < activeSessions.length; i++) {
-      const s = activeSessions[i].data;
-      const prevIp = String(s.IP || 'Unknown').trim();
-      if (prevIp === clientIp) continue;
+    // Lọc các phiên đang hoạt động từ thiết bị KHÁC
+    const otherDeviceSessions = activeSessions.filter(function (item) {
+      const sDev = String(item.data.DeviceInfo || '');
+      return sDev.indexOf(deviceId + ' |') !== 0;
+    });
 
-      const prevLat = parseFloat(s.Latitude) || 0;
-      const prevLng = parseFloat(s.Longitude) || 0;
-      const prevCity = String(s.City || 'Không xác định').trim();
-      const prevCountry = String(s.Country || '').trim();
+    // Kiểm tra tối đa 2 thiết bị cùng đăng nhập 1 lúc (thiết bị thứ 3 bị chặn & cảnh báo)
+    if (otherDeviceSessions.length >= CONFIG.MAX_CONCURRENT_DEVICES) {
+      currentViolations += 1;
+      if (currentViolations >= CONFIG.MAX_VIOLATIONS) newStatus = 'Banned';
+      else if (newStatus === 'Active') newStatus = 'Warning';
 
-      const hasCoords = (prevLat !== 0 || prevLng !== 0) && (clientLat !== 0 || clientLng !== 0);
-      const distanceKm = hasCoords
-        ? Math.round(calculateHaversineKm_(prevLat, prevLng, clientLat, clientLng) * 10) / 10
-        : 0;
+      const note = 'Chặn đăng nhập thiết bị thứ ' + (otherDeviceSessions.length + 1) + ' (Tối đa ' + CONFIG.MAX_CONCURRENT_DEVICES + ' thiết bị cùng lúc).';
+      alertsSheet.appendRow([nowIso, username, otherDeviceSessions[0].data.IP || '-', otherDeviceSessions[0].data.City || '-', clientIp, clientCity, 0, 'BLOCK_MAX_DEVICES', note]);
+      setCellByHeader_(usersSheet, userRow.rowIndex, 'Status', newStatus);
+      setCellByHeader_(usersSheet, userRow.rowIndex, 'ViolationCount', currentViolations);
 
-      const diffCity = prevCity.toLowerCase() !== clientCity.toLowerCase() &&
-                       prevCity !== 'Không xác định' && clientCity !== 'Không xác định';
-
-      const isDistant = hasCoords ? (distanceKm > CONFIG.DISTANCE_THRESHOLD_KM) : diffCity;
-
-      if (isDistant) {
-        currentViolations += 1;
-        if (currentViolations >= CONFIG.MAX_VIOLATIONS) newStatus = 'Banned';
-        else if (newStatus === 'Active') newStatus = 'Warning';
-
-        const loc1 = prevCity + (prevCountry ? ', ' + prevCountry : '');
-        const loc2 = clientCity + (clientCountry ? ', ' + clientCountry : '');
-        const actionTaken = newStatus === 'Banned' ? 'BLOCK_AND_BAN' : 'BLOCK_DISTANT_LOGIN';
-        const note = 'Chặn đăng nhập đồng thời từ IP xa (' + distanceKm + ' km). Đang online tại ' + loc1 + '.';
-
-        alertsSheet.appendRow([nowIso, username, prevIp, loc1, clientIp, loc2, distanceKm, actionTaken, note]);
-        setCellByHeader_(usersSheet, userRow.rowIndex, 'Status', newStatus);
-        setCellByHeader_(usersSheet, userRow.rowIndex, 'ViolationCount', currentViolations);
-
-        return {
-          success: false,
-          error: newStatus === 'Banned' ? 'ACCOUNT_BANNED' : 'DISTANT_SESSION_ACTIVE',
-          message: newStatus === 'Banned'
-            ? 'Tài khoản bị khóa tự động do phát hiện chia sẻ tài khoản từ nhiều nơi quá ' + CONFIG.MAX_VIOLATIONS + ' lần.'
-            : 'Không thể đăng nhập cùng lúc trên 2 thiết bị ở xa nhau (> ' + CONFIG.DISTANCE_THRESHOLD_KM + ' km). Thiết bị kia đang hoạt động tại ' + loc1 + '.',
-          alertInfo: {
-            previousIP: prevIp,
-            previousLocation: loc1,
-            newIP: clientIp,
-            newLocation: loc2,
-            distanceKm: distanceKm,
-            violationCount: currentViolations,
-            maxViolations: CONFIG.MAX_VIOLATIONS,
-            detectedAt: nowIso
-          },
-          contact: CONFIG.ZALO_CONTACT
-        };
-      }
+      return {
+        success: false,
+        error: newStatus === 'Banned' ? 'ACCOUNT_BANNED' : 'MAX_DEVICES_REACHED',
+        message: newStatus === 'Banned'
+          ? 'Tài khoản đã bị khóa tự động do đăng nhập quá nhiều thiết bị vượt giới hạn ' + CONFIG.MAX_VIOLATIONS + ' lần.'
+          : 'Tài khoản đã đạt tối đa ' + CONFIG.MAX_CONCURRENT_DEVICES + ' thiết bị đăng nhập cùng lúc. Thiết bị thứ 3 không thể truy cập.',
+        alertInfo: {
+          previousIP: String(otherDeviceSessions[0].data.IP || '-'),
+          previousLocation: String(otherDeviceSessions[0].data.City || '-'),
+          newIP: clientIp,
+          newLocation: clientCity,
+          violationCount: currentViolations,
+          maxViolations: CONFIG.MAX_VIOLATIONS,
+          detectedAt: nowIso
+        }
+      };
     }
 
+    // Thỏa mãn tối đa 2 thiết bị: cập nhật hoặc thêm phiên cho thiết bị này
     const newToken = generateSessionToken_(username);
-    const sameIpRow = activeSessions.find(function (item) { return String(item.data.IP || '').trim() === clientIp; });
+    const sameDeviceRow = activeSessions.find(function (item) {
+      return String(item.data.DeviceInfo || '').indexOf(deviceId + ' |') === 0;
+    });
     const rowValues = [username, newToken, clientIp, clientCity, clientCountry, clientLat, clientLng, clientDevice, nowIso, nowIso];
 
-    if (sameIpRow) {
-      sessionsSheet.getRange(sameIpRow.rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
+    if (sameDeviceRow) {
+      sessionsSheet.getRange(sameDeviceRow.rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
     } else {
       sessionsSheet.appendRow(rowValues);
     }
@@ -651,10 +718,11 @@ function adminSync_(payload) {
   }
 
   const ss = getSpreadsheet_();
-  const users = sheetToObjects_(ss.getSheetByName(CONFIG.SHEET_USERS)).map(function (u) {
+    const users = sheetToObjects_(ss.getSheetByName(CONFIG.SHEET_USERS)).map(function (u) {
     return {
       username: String(u.Username || ''),
       fullName: String(u.FullName || ''),
+      email: String(u.Email || ''),
       phone: String(u.Phone || ''),
       role: String(u.Role || 'Free'),
       expiryDate: formatDate_(u.ExpiryDate),
@@ -756,6 +824,7 @@ function adminCreateUser_(payload) {
   const username = String(payload.username || '').trim().toLowerCase();
   const password = String(payload.password || '123456');
   const fullName = String(payload.fullName || username).trim();
+  const email = String(payload.email || '').trim().toLowerCase();
   const phone = String(payload.phone || '').trim();
   const role = String(payload.role || 'VIP');
   const expiry = String(payload.expiryDate || '2027-12-31');
@@ -765,7 +834,19 @@ function adminCreateUser_(payload) {
   try {
     const usersSheet = getSpreadsheet_().getSheetByName(CONFIG.SHEET_USERS);
     if (findUserRow_(usersSheet, username)) return { success: false, message: 'Username đã tồn tại.' };
-    usersSheet.appendRow([username, preparePassword_(password), fullName, phone, role, expiry, 'Active', 0, '', new Date().toISOString()]);
+    appendUserRow_(usersSheet, {
+      Username: username,
+      PasswordHash: preparePassword_(password),
+      FullName: fullName,
+      Email: email,
+      Phone: phone,
+      Role: role,
+      ExpiryDate: expiry,
+      Status: 'Active',
+      ViolationCount: 0,
+      PendingWarning: '',
+      CreatedAt: new Date().toISOString()
+    });
     return { success: true, message: 'Đã tạo tài khoản ' + username };
   } finally {
     lock.releaseLock();
@@ -873,6 +954,32 @@ function findUserRow_(sheet, usernameLower) {
   return null;
 }
 
+function findUserByEmail_(sheet, emailLower) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return null;
+  const headers = values[0];
+  let emailCol = -1;
+  for (let c = 0; c < headers.length; c++) {
+    if (String(headers[c]).trim() === 'Email') { emailCol = c; break; }
+  }
+  if (emailCol === -1) return null;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][emailCol] || '').trim().toLowerCase() === emailLower) {
+      return true;
+    }
+  }
+  return null;
+}
+
+function appendUserRow_(sheet, obj) {
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const row = headers.map(function (h) {
+    const key = String(h).trim();
+    return obj.hasOwnProperty(key) ? obj[key] : '';
+  });
+  sheet.appendRow(row);
+}
+
 const _headerCache = {};
 function setCellByHeader_(sheet, rowIndex, headerName, value) {
   const name = sheet.getName();
@@ -903,6 +1010,7 @@ function buildPublicUser_(u, status, violations) {
   return {
     username: String(u.Username || ''),
     fullName: String(u.FullName || u.Username || ''),
+    email: String(u.Email || ''),
     phone: String(u.Phone || ''),
     role: String(u.Role || 'Free'),
     expiryDate: formatDate_(u.ExpiryDate),
