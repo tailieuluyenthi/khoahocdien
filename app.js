@@ -174,6 +174,7 @@
     viewerSize: document.getElementById("viewerFileSize"),
     switchServerBtn: document.getElementById("switchServerBtn"),
     serverLabel: document.getElementById("serverLabel"),
+    popupPlayerBtn: document.getElementById("popupPlayerBtn"),
     reloadViewerBtn: document.getElementById("reloadViewerBtn"),
     markCompleteBtn: document.getElementById("markCompleteBtn"),
     prevLessonBtn: document.getElementById("prevLessonBtn"),
@@ -887,6 +888,11 @@
     }
 
     state.viewerSources = buildViewerSources(item);
+    const isVideo = item._category === "video";
+    el.popupPlayerBtn.classList.toggle("hidden", !isVideo);
+    el.viewerHelpBar.textContent = isVideo
+      ? "Video lỗi do trình duyệt chặn cookie? Bấm 'Cửa sổ phát' ở trên hoặc 'Đổi máy chủ' →"
+      : "Không tải được? Bấm để đổi sang máy chủ phát dự phòng →";
     loadViewerSource(0);
 
     renderTree();
@@ -1946,6 +1952,15 @@
         loadViewerSource(state.viewerSourceIdx);
         showToast("Đang tải lại...");
       }
+    });
+    el.popupPlayerBtn.addEventListener("click", () => {
+      if (!state.activeItemId) return;
+      const url = `https://drive.google.com/file/d/${encodeURIComponent(state.activeItemId)}/preview`;
+      const w = Math.min(1040, Math.round(window.screen.availWidth * 0.82));
+      const h = Math.min(640, Math.round(window.screen.availHeight * 0.78));
+      const left = Math.round((window.screen.availWidth - w) / 2);
+      const top = Math.round((window.screen.availHeight - h) / 2);
+      window.open(url, "ethub_video_player", `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes`);
     });
 
     const savedTheme = localStorage.getItem(STORAGE_THEME) || "dark";
