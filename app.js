@@ -3,7 +3,7 @@
 
   // ==================== CẤU HÌNH MẶC ĐỊNH ====================
   const CONFIG = {
-    WEB_APP_URL: "https://script.google.com/macros/s/AKfycbxB0TUl81kkwQS6oK6MXsQj6r2sFYzGD24hIaJVGTsZXE5wC3e46Dqt5gRobm9NT8rCuw/exec",
+    WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzJyO3QZPiq7WFklB1d7tNULM4MRUorADpS3e4UsUX3QBUidWJIVCGzA6gNrCtfCghgFQ/exec",
     HEARTBEAT_MS: 45000,
     ENABLE_ANTI_COPY: true
   };
@@ -60,6 +60,7 @@
   const STORAGE_SESSION = "course_session_v1";
   const STORAGE_NOTIFS = "course_notifs_v1";
   const STORAGE_SETTINGS = "ethub_site_settings_v1";
+  const STORAGE_DEVICE_ID = "ethub_device_id_v1";
   const GEO_CACHE_KEY = "ethub_geo_cache_v1";
 
   const CAT_BITS = { pdf: 1, video: 2, doc: 4, image: 8, other: 16 };
@@ -127,6 +128,7 @@
     notifList: document.getElementById("notifList"),
     clearNotifBtn: document.getElementById("clearNotifBtn"),
     vipModalBtn: document.getElementById("vipModalBtn"),
+    headerAdminReturnBtn: document.getElementById("headerAdminReturnBtn"),
     headerAuthBtn: document.getElementById("headerAuthBtn"),
     headerAuthText: document.getElementById("headerAuthText"),
     homeBtn: document.getElementById("homeBtn"),
@@ -180,12 +182,20 @@
     loginPassword: document.getElementById("loginPassword"),
     loginSubmitBtn: document.getElementById("loginSubmitBtn"),
     loginErrorBox: document.getElementById("loginErrorBox"),
+    regInfoStep: document.getElementById("regInfoStep"),
+    regOtpStep: document.getElementById("regOtpStep"),
+    regOtpHintBox: document.getElementById("regOtpHintBox"),
     regFullName: document.getElementById("regFullName"),
+    regEmail: document.getElementById("regEmail"),
     regUsername: document.getElementById("regUsername"),
     regPhone: document.getElementById("regPhone"),
     regPassword: document.getElementById("regPassword"),
     regPassword2: document.getElementById("regPassword2"),
+    regOtpInput: document.getElementById("regOtpInput"),
     registerSubmitBtn: document.getElementById("registerSubmitBtn"),
+    verifyOtpBtn: document.getElementById("verifyOtpBtn"),
+    resendOtpBtn: document.getElementById("resendOtpBtn"),
+    backToRegBtn: document.getElementById("backToRegBtn"),
     regMessageBox: document.getElementById("regMessageBox"),
     vipModal: document.getElementById("vipModal"),
     closeVipModalBtn: document.getElementById("closeVipModalBtn"),
@@ -207,6 +217,7 @@
     settingsAuthActionBtn: document.getElementById("settingsAuthActionBtn"),
     adminModal: document.getElementById("adminModal"),
     closeAdminModalBtn: document.getElementById("closeAdminModalBtn"),
+    adminBrowseCoursesBtn: document.getElementById("adminBrowseCoursesBtn"),
     adminSyncBtn: document.getElementById("adminSyncBtn"),
     adminLogoutBtn: document.getElementById("adminLogoutBtn"),
     adminSyncMeta: document.getElementById("adminSyncMeta"),
@@ -371,29 +382,39 @@
     return item._rootModId ? isFreeModuleId(item._rootModId) : false;
   }
 
+  function getDeviceId() {
+    let id = localStorage.getItem(STORAGE_DEVICE_ID);
+    if (!id) {
+      id = "dev_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(STORAGE_DEVICE_ID, id);
+    }
+    return id;
+  }
+
   async function fetchClientGeo(force = false) {
     if (!force) {
       const cached = safeJsonParse(sessionStorage.getItem(GEO_CACHE_KEY), null);
-      if (cached && cached.ts && (Date.now() - cached.ts) < 1800000 && cached.data) {
+      if (cached && cached.ts && (Date.now() - cached.ts) < 600000 && cached.data) {
         state.clientGeo = cached.data;
         return state.clientGeo;
       }
     }
+    // 1. Lấy IP & thành phố
     try {
       const ctrl = new AbortController();
       const tid = setTimeout(() => ctrl.abort(), 2200);
       const res = await fetch("https://ipapi.co/json/", { signal: ctrl.signal });
       clearTimeout(tid);
-      if (!res.ok) throw new Error("geo");
-      const d = await res.json();
-      state.clientGeo = {
-        ip: d.ip || "127.0.0.1",
-        city: d.city || d.region || "Việt Nam",
-        country: d.country_name || d.country_code || "VN",
-        lat: parseFloat(d.latitude) || 0,
-        lng: parseFloat(d.longitude) || 0
-      };
-      sessionStorage.setItem(GEO_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: state.clientGeo }));
+      if (res.ok) {
+        const d = await res.json();
+        state.clientGeo = {
+          ip: d.ip || "127.0.0.1",
+          city: d.city || d.region || "Việt Nam",
+          country: d.country_name || d.country_code || "VN",
+          lat: parseFloat(d.latitude) || 0,
+          lng: parseFloat(d.longitude) || 0
+        };
+      }
     } catch (_) {
       try {
         const ctrl2 = new AbortController();
@@ -404,6 +425,25 @@
         state.clientGeo.ip = d2.ip || "127.0.0.1";
       } catch (__) {}
     }
+
+    // 2. Ưu tiên tọa độ GPS chính xác cho kiểm tra bán kính 100m (nếu trình duyệt cho phép)
+    if (navigator.geolocation) {
+      await new Promise((resolve) => {
+        const tid = setTimeout(resolve, 2500);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            clearTimeout(tid);
+            state.clientGeo.lat = pos.coords.latitude;
+            state.clientGeo.lng = pos.coords.longitude;
+            resolve();
+          },
+          () => { clearTimeout(tid); resolve(); },
+          { enableHighAccuracy: true, timeout: 2400, maximumAge: 60000 }
+        );
+      });
+    }
+
+    sessionStorage.setItem(GEO_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: state.clientGeo }));
     return state.clientGeo;
   }
 
@@ -1003,6 +1043,9 @@
   function openAuthModal(tab = "login") {
     el.loginErrorBox.classList.add("hidden");
     el.regMessageBox.classList.add("hidden");
+    el.regInfoStep.classList.remove("hidden");
+    el.regOtpStep.classList.add("hidden");
+    el.regOtpInput.value = "";
     switchAuthTab(tab);
     el.authModal.classList.remove("hidden");
   }
@@ -1071,7 +1114,7 @@
   }
 
   async function runHeartbeatCheck() {
-    if (!state.user || !state.token) return;
+    if (!state.user || !state.token || state.token === "admin_session") return;
     try {
       const res = await ApiService.call({ action: "heartbeat", username: state.user.username, token: state.token });
       if (res && res.valid === false) {
@@ -1875,6 +1918,14 @@
             return;
           }
           state.adminPasswordCache = rawPassword;
+          state.user = {
+            username: "admin",
+            fullName: "Quản trị viên",
+            role: "Admin",
+            expiryDate: "Không giới hạn",
+            status: "Active"
+          };
+          state.token = "admin_session";
           state.adminData = {
             users: res.users || [],
             sessions: res.sessions || [],
@@ -1882,6 +1933,8 @@
             syncedAt: res.syncedAt || new Date().toISOString()
           };
           if (res.settings) applySiteSettings(res.settings);
+          renderAuthUI();
+          el.headerAdminReturnBtn.classList.remove("hidden");
           el.authModal.classList.add("hidden");
           el.loginPassword.value = "";
           el.adminSyncMeta.textContent = "Cập nhật lúc " + new Date(state.adminData.syncedAt).toLocaleTimeString("vi-VN");
@@ -1896,7 +1949,7 @@
           return;
         }
 
-        await fetchClientGeo();
+        await fetchClientGeo(true);
         const res = await ApiService.call({
           action: "login",
           username: rawUsername,
@@ -1906,12 +1959,13 @@
           country: state.clientGeo.country,
           lat: state.clientGeo.lat,
           lng: state.clientGeo.lng,
+          deviceId: getDeviceId(),
           userAgent: navigator.userAgent
         });
         if (!res.success) {
-          if (res.error === "DISTANT_SESSION_ACTIVE" || res.error === "ACCOUNT_BANNED") {
+          if (res.error === "DISTANT_SESSION_ACTIVE" || res.error === "MAX_DEVICES_REACHED" || res.error === "ACCOUNT_BANNED") {
             el.authModal.classList.add("hidden");
-            showSecurityAlert("Cảnh báo đăng nhập từ IP xa", res.message, res.alertInfo || null);
+            showSecurityAlert("Cảnh báo bảo mật tài khoản", res.message, res.alertInfo || null);
             return;
           }
           el.loginErrorBox.textContent = res.message || "Đăng nhập thất bại.";
@@ -1935,8 +1989,7 @@
       }
     });
 
-    el.registerForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    const triggerSendOtp = async () => {
       el.regMessageBox.classList.add("hidden");
       if (el.regPassword.value !== el.regPassword2.value) {
         el.regMessageBox.textContent = "Mật khẩu nhập lại không khớp.";
@@ -1944,38 +1997,116 @@
         return;
       }
       el.registerSubmitBtn.disabled = true;
-      el.registerSubmitBtn.textContent = "Đang gửi...";
+      el.registerSubmitBtn.textContent = "Đang gửi mã về Gmail...";
       try {
         const res = await ApiService.call({
-          action: "register",
+          action: "sendRegisterOtp",
           fullName: el.regFullName.value.trim(),
+          email: el.regEmail.value.trim(),
           username: el.regUsername.value.trim(),
           phone: el.regPhone.value.trim(),
           password: el.regPassword.value
         });
-        el.regMessageBox.textContent = res.message;
-        el.regMessageBox.className = "form-alert " + (res.success ? "success" : "error");
-        if (res.success) el.registerForm.reset();
+        if (!res.success) {
+          el.regMessageBox.textContent = res.message || "Không gửi được mã.";
+          el.regMessageBox.className = "form-alert error";
+          return;
+        }
+        el.regOtpHintBox.innerHTML = `${escapeHtml(res.message)}`;
+        el.regInfoStep.classList.add("hidden");
+        el.regOtpStep.classList.remove("hidden");
+        el.regOtpInput.focus();
       } catch (err) {
         el.regMessageBox.textContent = "Lỗi kết nối máy chủ: " + err.message;
         el.regMessageBox.className = "form-alert error";
       } finally {
         el.registerSubmitBtn.disabled = false;
-        el.registerSubmitBtn.textContent = "Gửi đăng ký tài khoản";
+        el.registerSubmitBtn.textContent = "Gửi mã xác nhận về Gmail";
+      }
+    };
+
+    el.registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await triggerSendOtp();
+    });
+    el.resendOtpBtn.addEventListener("click", async () => {
+      el.resendOtpBtn.disabled = true;
+      await triggerSendOtp();
+      el.resendOtpBtn.disabled = false;
+    });
+    el.backToRegBtn.addEventListener("click", () => {
+      el.regOtpStep.classList.add("hidden");
+      el.regInfoStep.classList.remove("hidden");
+      el.regMessageBox.classList.add("hidden");
+    });
+    el.verifyOtpBtn.addEventListener("click", async () => {
+      const otp = el.regOtpInput.value.trim();
+      if (!otp || otp.length < 4) {
+        el.regMessageBox.textContent = "Vui lòng nhập mã xác nhận 6 số đã gửi về Gmail.";
+        el.regMessageBox.className = "form-alert error";
+        return;
+      }
+      el.regMessageBox.classList.add("hidden");
+      el.verifyOtpBtn.disabled = true;
+      el.verifyOtpBtn.textContent = "Đang xác thực mã...";
+      try {
+        const res = await ApiService.call({
+          action: "verifyRegisterOtp",
+          email: el.regEmail.value.trim(),
+          otp: otp
+        });
+        el.regMessageBox.textContent = res.message;
+        el.regMessageBox.className = "form-alert " + (res.success ? "success" : "error");
+        if (res.success) {
+          el.registerForm.reset();
+          el.regOtpStep.classList.add("hidden");
+          el.regInfoStep.classList.remove("hidden");
+        }
+      } catch (err) {
+        el.regMessageBox.textContent = "Lỗi kết nối máy chủ: " + err.message;
+        el.regMessageBox.className = "form-alert error";
+      } finally {
+        el.verifyOtpBtn.disabled = false;
+        el.verifyOtpBtn.textContent = "Xác nhận mã & Hoàn tất đăng ký";
       }
     });
 
     el.closeSettingsBtn.addEventListener("click", () => el.settingsModal.classList.add("hidden"));
     el.settingsAuthActionBtn.addEventListener("click", () => {
       el.settingsModal.classList.add("hidden");
-      if (state.user) logoutUser();
-      else openAuthModal("login");
+      if (state.user) {
+        if (state.token === "admin_session") {
+          state.adminPasswordCache = "";
+          el.headerAdminReturnBtn.classList.add("hidden");
+        }
+        logoutUser();
+      } else {
+        openAuthModal("login");
+      }
     });
 
     el.closeAdminModalBtn.addEventListener("click", () => el.adminModal.classList.add("hidden"));
+    el.adminBrowseCoursesBtn.addEventListener("click", () => {
+      el.adminModal.classList.add("hidden");
+      showDashboard();
+      showToast("Đang xem toàn bộ khóa học với quyền Quản trị viên.");
+    });
+    el.headerAdminReturnBtn.addEventListener("click", () => {
+      if (state.adminPasswordCache) {
+        renderAdminConsole();
+        el.adminModal.classList.remove("hidden");
+      }
+    });
     el.adminLogoutBtn.addEventListener("click", () => {
       state.adminPasswordCache = "";
+      el.headerAdminReturnBtn.classList.add("hidden");
       el.adminModal.classList.add("hidden");
+      if (state.token === "admin_session") {
+        state.user = null;
+        state.token = null;
+        renderAuthUI();
+        showDashboard();
+      }
     });
     el.adminSyncBtn.addEventListener("click", () => syncAdminData(false));
     el.adminTabs.addEventListener("click", (e) => {

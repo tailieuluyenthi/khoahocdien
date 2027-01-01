@@ -85,6 +85,8 @@
           <span class="mono">★ VIP PRO</span>
         </button>
 
+        <button id="headerAdminReturnBtn" class="btn btn-secondary btn-sm hidden" title="Quay lại Bảng Quản Trị">Quản trị</button>
+
         <button id="headerAuthBtn" class="auth-header-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
@@ -376,39 +378,59 @@
         <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">Đăng nhập</button>
       </form>
 
-      <!-- Form Đăng ký -->
+      <!-- Form Đăng ký (Bước 1: Nhập thông tin + Gmail | Bước 2: Nhập mã OTP) -->
       <form id="registerForm" class="auth-form hidden">
         <h2>Đăng ký tài khoản mới</h2>
-        <p class="modal-desc">Tài khoản đăng ký mới sẽ được gửi về hệ thống để Quản trị viên xét duyệt.</p>
+        <p class="modal-desc">Nhập Gmail để nhận mã xác nhận 6 số kích hoạt đăng ký.</p>
 
-        <div class="field">
-          <label for="regFullName">Họ và tên</label>
-          <input id="regFullName" type="text" required placeholder="VD: Nguyễn Văn An" />
+        <div id="regInfoStep" class="auth-form">
+          <div class="field">
+            <label for="regFullName">Họ và tên</label>
+            <input id="regFullName" type="text" required placeholder="VD: Nguyễn Văn An" />
+          </div>
+          <div class="field">
+            <label for="regEmail">Gmail nhận mã xác nhận</label>
+            <input id="regEmail" type="email" required placeholder="tenban@gmail.com" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="regUsername">Tên đăng nhập</label>
+              <input id="regUsername" type="text" required placeholder="ten_dang_nhap" />
+            </div>
+            <div class="field">
+              <label for="regPhone">Số điện thoại / Zalo</label>
+              <input id="regPhone" type="tel" required placeholder="09xx..." />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="regPassword">Mật khẩu</label>
+              <input id="regPassword" type="password" required minlength="4" placeholder="Tối thiểu 4 ký tự" />
+            </div>
+            <div class="field">
+              <label for="regPassword2">Nhập lại mật khẩu</label>
+              <input id="regPassword2" type="password" required minlength="4" placeholder="Nhập lại mật khẩu" />
+            </div>
+          </div>
+          <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Gửi mã xác nhận về Gmail</button>
         </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="regUsername">Tên đăng nhập</label>
-            <input id="regUsername" type="text" required placeholder="viet_thuong_khong_dau" />
+
+        <div id="regOtpStep" class="auth-form hidden">
+          <div class="form-alert success" id="regOtpHintBox">
+            Mã xác nhận 6 số đã được gửi tới Gmail của bạn. Vui lòng kiểm tra cả Hộp thư đến và mục <strong>Thư rác (Spam)</strong>!
           </div>
           <div class="field">
-            <label for="regPhone">Số điện thoại / Zalo</label>
-            <input id="regPhone" type="tel" required placeholder="09xx..." />
+            <label for="regOtpInput">Nhập mã xác nhận (6 số)</label>
+            <input id="regOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 chữ số..." class="mono" style="text-align:center;font-size:18px;letter-spacing:6px" />
           </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="regPassword">Mật khẩu</label>
-            <input id="regPassword" type="password" required minlength="4" placeholder="Tối thiểu 4 ký tự" />
-          </div>
-          <div class="field">
-            <label for="regPassword2">Nhập lại mật khẩu</label>
-            <input id="regPassword2" type="password" required minlength="4" placeholder="Nhập lại mật khẩu" />
+          <button type="button" id="verifyOtpBtn" class="btn btn-primary btn-full">Xác nhận mã &amp; Hoàn tất đăng ký</button>
+          <div class="field-row">
+            <button type="button" id="resendOtpBtn" class="btn btn-secondary btn-sm">Gửi lại mã</button>
+            <button type="button" id="backToRegBtn" class="btn btn-ghost btn-sm">Sửa lại thông tin</button>
           </div>
         </div>
 
         <div id="regMessageBox" class="form-alert hidden"></div>
-
-        <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-full">Gửi đăng ký tài khoản</button>
       </form>
     </div>
   </div>
@@ -496,6 +518,7 @@
           <span class="mono muted" id="adminSyncMeta">Dữ liệu trực tuyến</span>
         </div>
         <div class="admin-head-actions">
+          <button id="adminBrowseCoursesBtn" class="btn btn-secondary btn-sm">Xem toàn bộ khóa học</button>
           <button id="adminSyncBtn" class="btn btn-primary btn-sm">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             <span>Làm mới dữ liệu</span>
